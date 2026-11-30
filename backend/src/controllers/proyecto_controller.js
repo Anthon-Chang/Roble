@@ -16,6 +16,7 @@ import {
     validarLongitudEmail,
     validarNombreCompleto,
 } from "../helpers/validaciones.js"
+import { carpinteroDisponible } from "../helpers/suspensiones.js"
 
 const texto = (valor) => (typeof valor === "string" ? valor.trim() : "")
 
@@ -106,8 +107,8 @@ const solicitarProyecto = async (req, res) => {
         if (error) return res.status(400).json({ msg: error })
 
         const carpintero = await Carpintero.porId(texto(req.body.carpintero))
-        if (!carpintero || carpintero.estadoAprobacion !== "aprobado") {
-            return res.status(400).json({ msg: "El carpintero no existe o no está aprobado" })
+        if (!carpinteroDisponible(carpintero)) {
+            return res.status(400).json({ msg: "El carpintero no existe, no está aprobado o no está disponible actualmente" })
         }
 
         imagenes = await procesarImagenes(req)

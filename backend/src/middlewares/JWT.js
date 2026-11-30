@@ -3,6 +3,7 @@ import Carpintero from "../models/carpintero.js"
 import Cliente from "../models/Cliente.js"
 import Administrador from "../models/Administrador.js"
 import { sinSecretos } from "../helpers/firestore.js"
+import { expirarSuspensionSiVencida } from "../helpers/suspensiones.js"
 
 const ALGORITMO = "HS256"
 
@@ -50,8 +51,11 @@ const autenticarToken = async (token) => {
   const Modelo = MODELO_POR_ROL[rol]
   if (!Modelo) return { codigo: 401, msg: "Token inválido o expirado" }
 
-  const usuario = await Modelo.porId(id)
+  let usuario = await Modelo.porId(id)
   if (!usuario) return { codigo: 401, msg: "Usuario no encontrado" }
+  // No hay un cron en este proyecto: una suspensión TEMPORAL vencida se cierra aquí mismo,
+  // de forma perezosa, antes de decidir si la cuenta sigue desactivada.
+  if (rol === "carpintero" && usuario.status === false) usuario = await expirarSuspensionSiVencida(usuario)
   if (usuario.status === false) return { codigo: 403, msg: "Tu cuenta está desactivada" }
   // Los tokens anteriores a `tokenVersion` no traen `tv`: equivalen a la versión 0
   if ((tv || 0) !== (usuario.tokenVersion || 0)) {

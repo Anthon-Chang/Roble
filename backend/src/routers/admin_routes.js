@@ -8,6 +8,7 @@ import {
     detalleUsuario,
     aprobarCarpintero,
     rechazarCarpintero,
+    reasignarProyecto,
 } from "../controllers/admin_controller.js"
 import { verificarTokenJWT } from "../middlewares/JWT.js"
 import { permitirRoles } from "../middlewares/roles.js"
@@ -29,5 +30,8 @@ router.get("/usuarios", listarUsuarios)
 router.get("/usuarios/:rol/:id", detalleUsuario)
 router.put("/carpinteros/:id/aprobar", aprobarCarpintero)
 router.put("/carpinteros/:id/rechazar", rechazarCarpintero)
+
+// Reasignar un proyecto a otro carpintero (p. ej. el original fue suspendido)
+router.put("/proyectos/:id/reasignar", reasignarProyecto)
 
 export default router

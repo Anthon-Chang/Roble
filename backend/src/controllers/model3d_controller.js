@@ -5,6 +5,7 @@ import { masRecientesPrimero } from "../helpers/firestore.js"
 import { subirArchivo, eliminarArchivo } from "../helpers/storage.js"
 import { comoLista, limpiarTemporales, validarModelo3D } from "../helpers/archivos.js"
 import { prepararModeloParaSubir, LIMITE_SUBIDA_CLOUDINARY } from "../helpers/comprimirModelo.js"
+import { carpinteroDisponible } from "../helpers/suspensiones.js"
 
 const MODELO_DEMASIADO_PESADO = "El modelo 3D sigue pesando más de 10 MB incluso comprimido: reduce la cantidad de polígonos o la resolución de las texturas e inténtalo de nuevo"
 
@@ -20,9 +21,11 @@ const urlHttpsValida = (valor) => {
 
 // Modelos visibles en el catálogo: de carpinteros aprobados o del sistema (sin dueño).
 const modelosVisibles = async () => {
-    const aprobados = new Set((await Carpintero.listar({ estadoAprobacion: "aprobado" })).map((c) => c._id))
+    const disponibles = new Set(
+        (await Carpintero.listar({ estadoAprobacion: "aprobado" })).filter(carpinteroDisponible).map((c) => c._id)
+    )
     const modelos = await Model3D.listar()
-    return masRecientesPrimero(modelos.filter((m) => !m.carpintero || aprobados.has(m.carpintero)))
+    return masRecientesPrimero(modelos.filter((m) => !m.carpintero || disponibles.has(m.carpintero)))
 }
 
 // =============================
@@ -47,7 +50,7 @@ export const getModelById = async (req, res) => {
         const esDueno = req.user.rol === "carpintero" && modelo.carpintero === req.user._id
         if (modelo.carpintero && !esDueno && req.user.rol !== "administrador") {
             const dueno = await Carpintero.porId(modelo.carpintero)
-            if (!dueno || dueno.estadoAprobacion !== "aprobado") {
+            if (!carpinteroDisponible(dueno)) {
                 return res.status(404).json({ status: "error", message: "Modelo no encontrado" })
             }
         }

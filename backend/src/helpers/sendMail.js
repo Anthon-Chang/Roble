@@ -102,4 +102,36 @@ const sendMailNuevoCV = async (adminMail, nombreCarpintero) => {
   })
 }
 
-export { sendMailToRegister, sendMailToRecoveryPassword, sendMailToOwner, sendMailEstadoPerfil, sendMailNuevoCV }
+// =====================================
+// AVISO AL CLIENTE: SU PROYECTO SE CONGELÓ PORQUE EL CARPINTERO FUE SUSPENDIDO
+// =====================================
+const sendMailProyectoCongelado = async (clienteMail, nombreProyecto) => {
+  return await enviar({
+    enviar,
+    to: [clienteMail],
+    subject: "Tu proyecto está en pausa - ROBLE",
+    html: `
+      <h1>ROBLE 🪚🧰</h1>
+      <p>Tu proyecto <strong>${escaparHtml(nombreProyecto)}</strong> quedó en pausa porque el carpintero asignado fue suspendido.</p>
+      <p>No podrás pagar cuotas pendientes mientras dure la pausa. Nuestro equipo revisará tu caso y te contactará para reembolsarte o asignarte otro carpintero.</p>
+    `,
+  })
+}
+
+// =====================================
+// AVISO AL CLIENTE: SU PROYECTO FUE REASIGNADO A OTRO CARPINTERO
+// =====================================
+const sendMailProyectoReasignado = async (clienteMail, nombreProyecto, nombreCarpintero) => {
+  return await enviar({
+    enviar,
+    to: [clienteMail],
+    subject: "Tu proyecto fue reasignado - ROBLE",
+    html: `
+      <h1>ROBLE 🪚🧰</h1>
+      <p>Tu proyecto <strong>${escaparHtml(nombreProyecto)}</strong> ya tiene un nuevo carpintero asignado: <strong>${escaparHtml(nombreCarpintero)}</strong>.</p>
+      <p>Ya puedes continuar con normalidad, incluyendo el pago de cuotas pendientes.</p>
+    `,
+  })
+}
+
+export { sendMailToRegister, sendMailToRecoveryPassword, sendMailToOwner, sendMailEstadoPerfil, sendMailNuevoCV, sendMailProyectoCongelado, sendMailProyectoReasignado }

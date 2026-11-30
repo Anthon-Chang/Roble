@@ -1,6 +1,7 @@
 import Administrador from "../models/Administrador.js"
 import Carpintero from "../models/carpintero.js"
 import Cliente from "../models/Cliente.js"
+import Proyecto from "../models/Proyecto.js"
 import { crearTokenJWT } from "../middlewares/JWT.js"
 import { matchPassword, emailValido, normalizarEmail } from "../helpers/password.js"
 import { masRecientesPrimero, sinSecretos } from "../helpers/firestore.js"
@@ -8,6 +9,8 @@ import { sendMailEstadoPerfil } from "../helpers/sendMail.js"
 import { subirArchivo } from "../helpers/storage.js"
 import { limpiarTemporales, validarImagen } from "../helpers/archivos.js"
 import { combinar, validarCelular, validarLongitudEmail, validarNombre } from "../helpers/validaciones.js"
+import { carpinteroDisponible } from "../helpers/suspensiones.js"
+import { sendMailProyectoReasignado } from "../helpers/sendMail.js"
 
 const OCULTOS_ADMIN = ["cvPath"]
 const ROLES_GESTIONABLES = { carpintero: Carpintero, cliente: Cliente }
@@ -195,3 +198,43 @@ const cambiarAprobacion = async (req, res, estado) => {
 // =============================
 export const aprobarCarpintero = (req, res) => cambiarAprobacion(req, res, "aprobado")
 export const rechazarCarpintero = (req, res) => cambiarAprobacion(req, res, "rechazado")
+
+// =============================
+// REASIGNAR PROYECTO A OTRO CARPINTERO (caso: el carpintero original fue suspendido)
+// Solo administrador. Desbloquea el proyecto si estaba congelado por la suspensión.
+// =============================
+export const reasignarProyecto = async (req, res) => {
+    try {
+        const proyecto = await Proyecto.porId(req.params.id)
+        if (!proyecto) return res.status(404).json({ msg: "Proyecto no encontrado" })
+
+        const nuevoCarpinteroId = typeof req.body?.carpintero === "string" ? req.body.carpintero.trim() : ""
+        if (!nuevoCarpinteroId) return res.status(400).json({ msg: "Debes indicar el nuevo carpintero" })
+        if (nuevoCarpinteroId === proyecto.carpintero) {
+            return res.status(400).json({ msg: "El proyecto ya pertenece a ese carpintero" })
+        }
+
+        const nuevoCarpintero = await Carpintero.porId(nuevoCarpinteroId)
+        if (!carpinteroDisponible(nuevoCarpintero)) {
+            return res.status(400).json({ msg: "El carpintero indicado no existe, no está aprobado o no está disponible" })
+        }
+
+        const actualizado = await Proyecto.actualizar(proyecto._id, {
+            carpintero: nuevoCarpintero._id,
+            bloqueadoPorSuspension: false,
+        })
+
+        if (proyecto.emailCliente) {
+            sendMailProyectoReasignado(
+                proyecto.emailCliente,
+                proyecto.nombreProyecto,
+                `${nuevoCarpintero.nombre} ${nuevoCarpintero.apellido}`
+            ).catch((e) => console.error("⚠️ No se pudo avisar al cliente de la reasignación:", e.message))
+        }
+
+        res.status(200).json({ msg: "Proyecto reasignado correctamente", proyecto: actualizado })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "❌ Error en el servidor" })
+    }
+}

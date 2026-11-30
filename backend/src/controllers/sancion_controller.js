@@ -4,15 +4,29 @@ import Queja from "../models/Queja.js"
 import { masRecientesPrimero } from "../helpers/firestore.js"
 import { subirArchivo } from "../helpers/storage.js"
 import { validarImagen, limpiarTemporales } from "../helpers/archivos.js"
+import { sincronizarProyectosCarpintero, quedanSuspensionesActivas } from "../helpers/suspensiones.js"
 
 const texto = (valor) => (typeof valor === "string" ? valor.trim() : "")
 const LIMITE_MOTIVO = 500
 const DIA_MS = 24 * 60 * 60 * 1000
 
-// Aplica (o revierte) el efecto de la sanción sobre la cuenta del carpintero.
+// Aplica (o revierte) el efecto de la sanción sobre la cuenta del carpintero y sus proyectos.
+// IMPORTANTE: se llama después de guardar el cambio en la propia sanción (ver actualizarSancion),
+// para que `quedanSuspensionesActivas` ya vea el estado actualizado y no reactive la cuenta si
+// todavía queda otra suspensión vigente.
 const aplicarEfecto = async (carpinteroId, nivel, activa) => {
     if (nivel === "retencion_pago") return // no afecta el acceso a la cuenta
-    await Carpintero.actualizar(carpinteroId, { status: !activa })
+
+    if (activa) {
+        await Carpintero.actualizar(carpinteroId, { status: false })
+        await sincronizarProyectosCarpintero(carpinteroId, true)
+        return
+    }
+
+    // Se revoca esta sanción: solo reactivar la cuenta si no queda otra suspensión activa
+    if (await quedanSuspensionesActivas(carpinteroId)) return
+    await Carpintero.actualizar(carpinteroId, { status: true })
+    await sincronizarProyectosCarpintero(carpinteroId, false)
 }
 
 // =============================
@@ -145,15 +159,21 @@ export const actualizarSancion = async (req, res) => {
             cambios.motivo = motivo
         }
 
+        let cambioEstado = false
         if (req.body.activa !== undefined) {
             const activa = req.body.activa === true || req.body.activa === "true"
             cambios.activa = activa
-            if (activa !== sancion.activa) await aplicarEfecto(sancion.carpintero, sancion.nivel, activa)
+            cambioEstado = activa !== sancion.activa
         }
 
         if (Object.keys(cambios).length === 0) return res.status(400).json({ msg: "No se enviaron cambios" })
 
         const actualizada = await Sancion.actualizar(sancion._id, cambios)
+
+        // Se aplica después de guardar: así, si se revoca, la comprobación de "otras suspensiones
+        // activas" ya no cuenta esta sanción (ver nota en aplicarEfecto).
+        if (cambioEstado) await aplicarEfecto(sancion.carpintero, sancion.nivel, cambios.activa)
+
         res.status(200).json({ msg: "Sanción actualizada correctamente", sancion: actualizada })
     } catch (error) {
         console.error(error)

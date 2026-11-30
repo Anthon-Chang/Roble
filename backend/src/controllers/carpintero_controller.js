@@ -15,6 +15,7 @@ import {
     normalizarEmail,
 } from "../helpers/password.js"
 import { sinSecretos } from "../helpers/firestore.js"
+import { carpinteroDisponible, expirarSuspensionSiVencida } from "../helpers/suspensiones.js"
 import { subirArchivo } from "../helpers/storage.js"
 import { limpiarTemporales, validarImagen, validarPdf } from "../helpers/archivos.js"
 import {
@@ -206,10 +207,12 @@ const login = async (req, res) => {
             return res.status(400).json({ msg: "Debes llenar todos los campos" })
         }
 
-        const carpinteroBDD = await Carpintero.porEmail(email)
+        let carpinteroBDD = await Carpintero.porEmail(email)
         if (!carpinteroBDD) {
             return res.status(404).json({ msg: "El usuario no se encuentra registrado" })
         }
+        // No hay un cron en este proyecto: una suspensión TEMPORAL vencida se cierra aquí mismo.
+        if (carpinteroBDD.status === false) carpinteroBDD = await expirarSuspensionSiVencida(carpinteroBDD)
         if (carpinteroBDD.status === false) {
             return res.status(403).json({ msg: "Tu cuenta está desactivada" })
         }
@@ -408,7 +411,7 @@ const verMiCV = (req, res) => {
 const listarAprobados = async (req, res) => {
     try {
         const aprobados = await Carpintero.listar({ estadoAprobacion: "aprobado" })
-        res.status(200).json(aprobados.map(camposPublicos))
+        res.status(200).json(aprobados.filter(carpinteroDisponible).map(camposPublicos))
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "❌ Error en el servidor" })
@@ -418,7 +421,7 @@ const listarAprobados = async (req, res) => {
 const detalleAprobado = async (req, res) => {
     try {
         const carpintero = await Carpintero.porId(req.params.id)
-        if (!carpintero || carpintero.estadoAprobacion !== "aprobado") {
+        if (!carpinteroDisponible(carpintero)) {
             return res.status(404).json({ msg: "Carpintero no encontrado" })
         }
         const [muebles, modelos3D] = await Promise.all([

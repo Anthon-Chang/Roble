@@ -73,8 +73,8 @@ const eliminarEstado = async (req, res) => {
         const { proyecto, codigo, msg } = await proyectoDelCarpintero(estado.proyecto, req.user)
         if (!proyecto) return res.status(codigo).json({ msg })
 
-        if (estado.estadoPago === "Pagado") {
-            return res.status(400).json({ msg: "No se puede eliminar un estado que ya fue pagado" })
+        if (estado.estadoPago !== "Pendiente") {
+            return res.status(400).json({ msg: "No se puede eliminar un estado que ya fue pagado o reembolsado" })
         }
 
         await Estado.eliminar(estado._id)
@@ -106,6 +106,11 @@ const pagarEstado = async (req, res) => {
         const proyecto = await Proyecto.porId(estado.proyecto)
         if (!proyecto || proyecto.cliente !== req.user._id) {
             return res.status(403).json({ msg: "No puedes pagar estados de proyectos ajenos" })
+        }
+        if (proyecto.bloqueadoPorSuspension) {
+            return res.status(409).json({
+                msg: "Este proyecto está en pausa porque el carpintero asignado fue suspendido. Un administrador debe resolverlo (reembolso o reasignación) antes de continuar con los pagos.",
+            })
         }
 
         // Reserva atómica: si otra petición ya está cobrando este estado, esta se rechaza
@@ -180,4 +185,36 @@ const pagarEstado = async (req, res) => {
     }
 }
 
-export { registrarEstado, eliminarEstado, pagarEstado }
+// =====================================================
+// REEMBOLSAR CUOTA (solo administrador)
+// Caso: el proyecto quedó congelado por la suspensión del carpintero y se decidió devolver
+// el dinero al cliente en vez de reasignar el proyecto a otro carpintero.
+// =====================================================
+const reembolsarEstado = async (req, res) => {
+    try {
+        const estado = await Estado.porId(req.params.id)
+        if (!estado) return res.status(404).json({ msg: "Estado no encontrado" })
+
+        if (estado.estadoPago !== "Pagado") {
+            return res.status(400).json({ msg: "Solo se puede reembolsar una cuota que ya fue pagada" })
+        }
+        if (!estado.stripePaymentId) {
+            return res.status(400).json({ msg: "Esta cuota no tiene un pago de Stripe asociado" })
+        }
+
+        const stripeClient = getStripe()
+        await stripeClient.refunds.create({ payment_intent: estado.stripePaymentId })
+
+        const actualizado = await Estado.actualizar(estado._id, { estadoPago: "Reembolsado" })
+        res.status(200).json({ msg: "Cuota reembolsada correctamente", estado: actualizado })
+    } catch (error) {
+        console.error(error)
+        // Stripe rechaza un segundo reembolso del mismo cobro: se informa en vez de un 500 genérico
+        if (error?.type === "StripeInvalidRequestError") {
+            return res.status(400).json({ msg: "No se pudo reembolsar: " + error.message })
+        }
+        res.status(500).json({ msg: "❌ Error al reembolsar la cuota" })
+    }
+}
+
+export { registrarEstado, eliminarEstado, pagarEstado, reembolsarEstado }

@@ -4,6 +4,7 @@ import { masRecientesPrimero } from "../helpers/firestore.js"
 import { subirArchivo, eliminarArchivo } from "../helpers/storage.js"
 import { comoLista, limpiarTemporales, validarImagen } from "../helpers/archivos.js"
 import { leerFechaEntrega } from "../helpers/validaciones.js"
+import { carpinteroDisponible } from "../helpers/suspensiones.js"
 
 const MAX_IMAGENES = 5
 
@@ -116,9 +117,11 @@ export const listarMisMuebles = async (req, res) => {
 // =============================
 export const listarMuebles = async (req, res) => {
     try {
-        const aprobados = new Set((await Carpintero.listar({ estadoAprobacion: "aprobado" })).map((c) => c._id))
+        const disponibles = new Set(
+            (await Carpintero.listar({ estadoAprobacion: "aprobado" })).filter(carpinteroDisponible).map((c) => c._id)
+        )
         const filtros = req.query.carpintero ? { carpintero: String(req.query.carpintero) } : {}
-        const muebles = (await Mueble.listar(filtros)).filter((m) => aprobados.has(m.carpintero))
+        const muebles = (await Mueble.listar(filtros)).filter((m) => disponibles.has(m.carpintero))
         res.status(200).json(masRecientesPrimero(muebles))
     } catch (error) {
         console.error(error)
@@ -135,7 +138,7 @@ export const detalleMueble = async (req, res) => {
         const esDueno = req.user.rol === "carpintero" && mueble.carpintero === req.user._id
         if (!esDueno && req.user.rol !== "administrador") {
             const dueno = await Carpintero.porId(mueble.carpintero)
-            if (!dueno || dueno.estadoAprobacion !== "aprobado") {
+            if (!carpinteroDisponible(dueno)) {
                 return res.status(404).json({ msg: "Mueble no encontrado" })
             }
         }

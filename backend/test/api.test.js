@@ -1221,3 +1221,159 @@ describe("Catálogo: fecha de entrega del mueble", () => {
         assert.equal((await api("PUT", `/api/mueble/${id}`, { token: dueno.token, form: formulario({ fechaEntrega: "2020-01-01" }) })).status, 400)
     })
 })
+
+describe("HU-017 Suspensión de carpinteros: efectos sobre disponibilidad, proyectos y pagos", () => {
+    const suspenderTemporal = async (carpinteroId, dias = 10) => {
+        const admin = await tokenAdmin()
+        const r = await api("POST", "/api/sancion", {
+            token: admin,
+            json: { carpintero: carpinteroId, motivo: "Incumplimiento de plazos", nivel: "suspension_temporal", diasSuspension: dias },
+        })
+        assert.equal(r.status, 201, JSON.stringify(r.datos))
+        return r.datos.sancion
+    }
+
+    test("1-2. un carpintero suspendido no puede operar, un cliente no puede contratarlo y deja de verse como disponible", async () => {
+        const carpintero = await crearCarpintero({ aprobar: true })
+        const cliente = await crearCliente()
+
+        // Publica un mueble antes de ser suspendido: debe desaparecer del catálogo público al suspenderlo
+        const mueble = await api("POST", "/api/mueble", { token: carpintero.token, form: formulario({ nombre: "Repisa", descripcion: "Repisa de pino" }) })
+        assert.equal(mueble.status, 201)
+
+        await suspenderTemporal(carpintero.id)
+
+        // 1. El carpintero suspendido no puede operar (backend, no solo frontend)
+        const intento = await api("POST", "/api/proyecto/registro", {
+            token: carpintero.token,
+            form: formulario({ nombreCliente: "X Y", cedulaCliente: "1712345678", emailCliente: "zz@test.com", celularCliente: "0977777777", nombreProyecto: "Mesa", descripcionProyecto: "Mesa", fechaEntrega: futuro() }),
+        })
+        assert.equal(intento.status, 403)
+        assert.equal(intento.datos.msg, "Tu cuenta está desactivada")
+
+        // 2. El cliente no puede contratarlo
+        const contratar = await api("POST", "/api/proyecto/solicitar", {
+            token: cliente.token,
+            form: formulario({ nombreProyecto: "Mesa", descripcionProyecto: "Mesa", fechaEntrega: futuro(), carpintero: carpintero.id }),
+        })
+        assert.equal(contratar.status, 400)
+
+        // No debe aparecer "disponible" en ningún listado público
+        const aprobados = await api("GET", "/api/carpintero/aprobados", { token: cliente.token })
+        assert.ok(!aprobados.datos.some((c) => c._id === carpintero.id))
+        assert.equal((await api("GET", `/api/carpintero/aprobados/${carpintero.id}`, { token: cliente.token })).status, 404)
+
+        const catalogoMuebles = await api("GET", "/api/mueble", { token: cliente.token })
+        assert.ok(!catalogoMuebles.datos.some((m) => m._id === mueble.datos.mueble._id))
+        assert.equal((await api("GET", `/api/mueble/${mueble.datos.mueble._id}`, { token: cliente.token })).status, 404)
+    })
+
+    test("3-7. un proyecto con cuotas pagadas y pendientes se congela al suspender al carpintero; lo ya pagado no se toca", async () => {
+        const carpintero = await crearCarpintero({ aprobar: true })
+        const cliente = await crearCliente()
+        const proyecto = (await api("POST", "/api/proyecto/solicitar", {
+            token: cliente.token,
+            form: formulario({ nombreProyecto: "Closet", descripcionProyecto: "Closet", fechaEntrega: futuro(), carpintero: carpintero.id }),
+        })).datos.proyecto
+
+        await api("POST", "/api/estado/registro", { token: carpintero.token, json: { proyecto: proyecto._id, nombre: "Anticipo", detalle: "Anticipo", prioridad: "Alta", precio: 50 } })
+        await api("POST", "/api/estado/registro", { token: carpintero.token, json: { proyecto: proyecto._id, nombre: "Entrega", detalle: "Entrega", prioridad: "Alta", precio: 50 } })
+        const [pagado, pendiente] = (await api("GET", `/api/proyecto/detalle/${proyecto._id}`, { token: cliente.token })).datos.estados
+
+        // Simula que Stripe ya confirmó la primera cuota antes de la suspensión (sin llamar a Stripe en la prueba)
+        db.collection("estados").datos.set(pagado._id, { ...db.collection("estados").datos.get(pagado._id), estadoPago: "Pagado", stripePaymentId: "pi_simulado_1" })
+
+        // 4/5/6. Se suspende al carpintero con un proyecto que tiene avance (una cuota pagada, otra no)
+        await suspenderTemporal(carpintero.id)
+
+        assert.equal(db.collection("proyectos").datos.get(proyecto._id).bloqueadoPorSuspension, true)
+        // 7. la cuota ya pagada no se altera sola (no hay liberación automática de fondos en este sistema)
+        assert.equal(db.collection("estados").datos.get(pagado._id).estadoPago, "Pagado")
+
+        // 3. el cliente ya no puede pagar la cuota pendiente de un proyecto congelado
+        const pago = await api("POST", "/api/estado/pagar", { token: cliente.token, json: { paymentMethodId: "pm_card_visa", estadoId: pendiente._id } })
+        assert.equal(pago.status, 409)
+
+        // El detalle del proyecto sigue visible para el cliente, con el aviso de pausa
+        const detalle = await api("GET", `/api/proyecto/detalle/${proyecto._id}`, { token: cliente.token })
+        assert.equal(detalle.status, 200)
+        assert.equal(detalle.datos.bloqueadoPorSuspension, true)
+    })
+
+    test("8. el administrador levanta la suspensión y descongela el proyecto; no reactiva si queda otra sanción activa", async () => {
+        const carpintero = await crearCarpintero({ aprobar: true })
+        const cliente = await crearCliente()
+        const proyecto = (await api("POST", "/api/proyecto/solicitar", {
+            token: cliente.token,
+            form: formulario({ nombreProyecto: "Librero", descripcionProyecto: "Librero", fechaEntrega: futuro(), carpintero: carpintero.id }),
+        })).datos.proyecto
+
+        const admin = await tokenAdmin()
+        const s1 = await suspenderTemporal(carpintero.id)
+        const s2 = await suspenderTemporal(carpintero.id)
+        assert.equal(db.collection("proyectos").datos.get(proyecto._id).bloqueadoPorSuspension, true)
+
+        // Revocar solo una de las dos sanciones activas: la cuenta debe seguir suspendida
+        const revocar1 = await api("PUT", `/api/sancion/${s1._id}`, { token: admin, json: { activa: false } })
+        assert.equal(revocar1.status, 200)
+        assert.equal(db.collection("carpinteros").datos.get(carpintero.id).status, false)
+        assert.equal(db.collection("proyectos").datos.get(proyecto._id).bloqueadoPorSuspension, true)
+
+        // Revocar la segunda: ahora sí se reactiva la cuenta y se descongela el proyecto
+        const revocar2 = await api("PUT", `/api/sancion/${s2._id}`, { token: admin, json: { activa: false } })
+        assert.equal(revocar2.status, 200)
+        assert.equal(db.collection("carpinteros").datos.get(carpintero.id).status, true)
+        assert.equal(db.collection("proyectos").datos.get(proyecto._id).bloqueadoPorSuspension, false)
+        assert.equal((await api("GET", "/api/carpintero/perfil", { token: carpintero.token })).status, 200)
+    })
+
+    test("una suspensión temporal vencida se cierra sola al autenticar y reactiva la cuenta", async () => {
+        const carpintero = await crearCarpintero({ aprobar: true })
+        const sancion = await suspenderTemporal(carpintero.id, 1)
+        // Se simula que el plazo ya se cumplió (no hay cron: se revisa de forma perezosa al autenticar)
+        db.collection("sanciones").datos.set(sancion._id, { ...db.collection("sanciones").datos.get(sancion._id), finSuspension: new Date(Date.now() - 1000) })
+        assert.equal(db.collection("carpinteros").datos.get(carpintero.id).status, false)
+
+        const r = await api("GET", "/api/carpintero/perfil", { token: carpintero.token })
+        assert.equal(r.status, 200)
+        assert.equal(db.collection("carpinteros").datos.get(carpintero.id).status, true)
+        assert.equal(db.collection("sanciones").datos.get(sancion._id).activa, false)
+    })
+
+    test("9. no se puede reembolsar dos veces la misma cuota", async () => {
+        const admin = await tokenAdmin()
+        db.collection("estados").datos.set("estado-reembolso-test", { estadoPago: "Reembolsado", stripePaymentId: "pi_x" })
+        const r = await api("POST", "/api/estado/estado-reembolso-test/reembolsar", { token: admin })
+        assert.equal(r.status, 400)
+        assert.match(r.datos.msg, /ya fue pagada/)
+        // Solo el administrador puede intentarlo
+        const carpintero = await crearCarpintero({ aprobar: true })
+        assert.equal((await api("POST", "/api/estado/estado-reembolso-test/reembolsar", { token: carpintero.token })).status, 403)
+    })
+
+    test("un administrador puede reasignar un proyecto congelado a otro carpintero aprobado y disponible", async () => {
+        const original = await crearCarpintero({ aprobar: true })
+        const nuevo = await crearCarpintero({ aprobar: true })
+        const sinAprobar = await crearCarpintero({ aprobar: false })
+        const cliente = await crearCliente()
+        const proyecto = (await api("POST", "/api/proyecto/solicitar", {
+            token: cliente.token,
+            form: formulario({ nombreProyecto: "Comoda", descripcionProyecto: "Comoda", fechaEntrega: futuro(), carpintero: original.id }),
+        })).datos.proyecto
+
+        const admin = await tokenAdmin()
+        await suspenderTemporal(original.id)
+
+        const rechazado = await api("PUT", `/api/admin/proyectos/${proyecto._id}/reasignar`, { token: admin, json: { carpintero: sinAprobar.id } })
+        assert.equal(rechazado.status, 400)
+
+        const r = await api("PUT", `/api/admin/proyectos/${proyecto._id}/reasignar`, { token: admin, json: { carpintero: nuevo.id } })
+        assert.equal(r.status, 200)
+        assert.equal(r.datos.proyecto.carpintero, nuevo.id)
+        assert.equal(r.datos.proyecto.bloqueadoPorSuspension, false)
+
+        // El nuevo carpintero ya puede operar con normalidad sobre ese proyecto
+        const estado = await api("POST", "/api/estado/registro", { token: nuevo.token, json: { proyecto: proyecto._id, nombre: "Inicio", detalle: "Inicio", prioridad: "Alta", precio: 20 } })
+        assert.equal(estado.status, 201)
+    })
+})

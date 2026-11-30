@@ -23,6 +23,9 @@ export const Proyecto = {
             imagenProyectoIAPath: null,
             estadoProyecto: true,
             aprobacionModelo: false,
+            // Se activa solo cuando el carpintero asignado queda suspendido (helpers/suspensiones.js).
+            // Mientras esté en true se bloquean nuevas cuotas, pagos pendientes y nuevas propuestas 3D.
+            bloqueadoPorSuspension: false,
             ...datos,
         }),
     porId: (id) => obtener(COLECCION, id),
