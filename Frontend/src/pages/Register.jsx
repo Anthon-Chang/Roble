@@ -1,9 +1,12 @@
 import { useState } from "react"
 import { MdVisibility, MdVisibilityOff } from "react-icons/md"
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
 import { useForm } from "react-hook-form"
-import { ToastContainer } from "react-toastify"
+import { ToastContainer, toast } from "react-toastify"
+import { GoogleLogin } from "@react-oauth/google"
+import axios from "axios"
 import { useFetch } from "../hooks/useFetch"
+import storeAuth from "../context/storeAuth"
 import logo_forget from "../../public/images/login.webp"
 import {
   reglaEmail, reglaPasswordNueva, reglaNombre, reglaCelular,
@@ -21,10 +24,31 @@ export const Register = () => {
     const [showAviso, setShowAviso] = useState(false)
 
     const fetchDataBackend = useFetch()
+    const navigate = useNavigate()
+    const { setToken, setRol } = storeAuth()
     const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
         shouldUnregister: true,
     })
     const direccionValor = watch("direccion", "")
+
+    const registroGoogleSuccess = async (credentialResponse) => {
+        if (!tipo) {
+            toast.error("Primero elige si eres cliente o carpintero")
+            return
+        }
+        try {
+            const response = await axios.post(
+                `${import.meta.env.VITE_BACKEND_URL}/api/auth/google`,
+                { credential: credentialResponse.credential, rol: tipo }
+            )
+            setToken(response.data.token)
+            setRol(response.data.rol)
+            navigate("/dashboard")
+        } catch (error) {
+            console.error(error)
+            toast.error(error.response?.data?.msg || "No se pudo registrar con Google")
+        }
+    }
 
     const elegirTipo = (nuevoTipo) => {
         if (nuevoTipo === tipo) return
@@ -115,6 +139,25 @@ export const Register = () => {
                             Tu perfil será supervisado por el administrador y podrá ser aprobado o rechazado.
                         </p>
                     )}
+
+                    {/* Registro con Google: usa el tipo elegido arriba (cliente/carpintero) */}
+                    <div className="flex flex-col items-center gap-2 mb-5">
+                        <GoogleLogin
+                            onSuccess={registroGoogleSuccess}
+                            onError={() => toast.error("Error al registrarse con Google")}
+                        />
+                        {!tipo && (
+                            <p className="text-xs text-gray-400">
+                                Elige primero &quot;Soy carpintero&quot; o &quot;Soy cliente&quot; para continuar con Google.
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-3 mb-5 text-xs text-gray-400">
+                        <div className="flex-1 h-px bg-gray-200" />
+                        o regístrate con tus datos
+                        <div className="flex-1 h-px bg-gray-200" />
+                    </div>
 
                     {tipo && (
                         <form onSubmit={handleSubmit(registerUser)}>

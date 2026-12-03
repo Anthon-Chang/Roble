@@ -14,6 +14,8 @@ import { reglaEmail, reglaPasswordLogin } from "../helpers/validaciones"
 
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
+    // Solo se usa si la cuenta de Google es nueva (si ya existe, el backend respeta su rol registrado)
+    const [rolGoogle, setRolGoogle] = useState("cliente");
 
     const navigate = useNavigate()
     const { register, handleSubmit, formState: { errors } } = useForm()
@@ -24,7 +26,8 @@ const Login = () => {
         const response = await axios.post(
             `${import.meta.env.VITE_BACKEND_URL}/api/auth/google`,
             {
-                credential: credentialResponse.credential
+                credential: credentialResponse.credential,
+                rol: rolGoogle,
             }
         )
 
@@ -35,6 +38,7 @@ const Login = () => {
 
     } catch (error) {
         console.error(error)
+        toast.error(error.response?.data?.msg || "No se pudo iniciar sesión con Google")
     }
 }
  
@@ -144,11 +148,40 @@ const loginUser = async (dataForm) => {
             </div>
 
             {/* Google */}
-            <div className="w-full mt-5 flex justify-center">
+            <div className="w-full mt-5 flex flex-col items-center gap-3">
+                <p className="text-xs text-gray-600 dark:text-gray-300">
+                    Si es tu primera vez con Google, ¿cómo quieres ingresar?
+                </p>
+
+                <div className="flex gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setRolGoogle("cliente")}
+                        className={`px-4 py-1.5 rounded-xl text-sm font-semibold border transition ${
+                            rolGoogle === "cliente"
+                                ? "bg-[#f59e0b] text-white border-[#f59e0b]"
+                                : "bg-transparent text-gray-700 dark:text-gray-200 border-gray-400 hover:border-[#f59e0b]"
+                        }`}
+                    >
+                        Soy cliente
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setRolGoogle("carpintero")}
+                        className={`px-4 py-1.5 rounded-xl text-sm font-semibold border transition ${
+                            rolGoogle === "carpintero"
+                                ? "bg-[#f59e0b] text-white border-[#f59e0b]"
+                                : "bg-transparent text-gray-700 dark:text-gray-200 border-gray-400 hover:border-[#f59e0b]"
+                        }`}
+                    >
+                        Soy carpintero
+                    </button>
+                </div>
+
                 <GoogleLogin
                     onSuccess={loginGoogleSuccess}
                     onError={() => {
-                        console.log("Error al iniciar sesión con Google")
+                        toast.error("Error al iniciar sesión con Google")
                     }}
                 />
             </div>
