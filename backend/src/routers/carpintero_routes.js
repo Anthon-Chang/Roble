@@ -13,6 +13,7 @@ import {
     subirFoto,
     verMiCV,
     listarAprobados,
+    listarAprobadosPublico,
     detalleAprobado
 } from '../controllers/carpintero_controller.js'
 
@@ -54,6 +55,10 @@ router.put('/foto', verificarTokenJWT, permitirRoles('carpintero'), subidaArchiv
 router.get('/cv', verificarTokenJWT, permitirRoles('carpintero'), verMiCV)
 router.post('/cv', verificarTokenJWT, permitirRoles('carpintero'), subidaArchivos, subirCV)
 router.put('/cv', verificarTokenJWT, permitirRoles('carpintero'), subidaArchivos, subirCV)
+
+// Listado público (sin iniciar sesión) para la página "/verPlano": solo datos no sensibles.
+// Ver el detalle completo sigue pidiendo cuenta, por eso va antes de las rutas autenticadas.
+router.get('/publico/aprobados', listarAprobadosPublico)
 
 // Perfiles profesionales aprobados (HU-009): cualquier usuario autenticado
 router.get('/aprobados', verificarTokenJWT, listarAprobados)

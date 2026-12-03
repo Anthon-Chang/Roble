@@ -418,6 +418,29 @@ const listarAprobados = async (req, res) => {
     }
 }
 
+// Campos visibles para CUALQUIER visitante, sin haber iniciado sesión (nunca celular ni cvUrl,
+// a diferencia de camposPublicos, que es para usuarios ya autenticados).
+const camposPublicosVisitante = (c) => ({
+    _id: c._id,
+    nombre: c.nombre,
+    apellido: c.apellido,
+    direccion: c.direccion,
+    anios_experiencia: c.anios_experiencia,
+    fotoUrl: c.fotoUrl,
+})
+
+// Listado público de carpinteros disponibles, para la página "/verPlano" (sin autenticación).
+// Ver el perfil completo de un carpintero sigue requiriendo cuenta (listarAprobados/detalleAprobado).
+const listarAprobadosPublico = async (req, res) => {
+    try {
+        const aprobados = await Carpintero.listar({ estadoAprobacion: "aprobado" })
+        res.status(200).json(aprobados.filter(carpinteroDisponible).map(camposPublicosVisitante))
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "❌ Error en el servidor" })
+    }
+}
+
 const detalleAprobado = async (req, res) => {
     try {
         const carpintero = await Carpintero.porId(req.params.id)
@@ -449,5 +472,6 @@ export {
     subirFoto,
     verMiCV,
     listarAprobados,
+    listarAprobadosPublico,
     detalleAprobado,
 }

@@ -17,7 +17,7 @@ const Navbar = ({ darkMode, setDarkMode }) => {
         {/* MENÚ */}
         <ul className="flex gap-5 justify-center my-4 flex-wrap">
           <li><Link to="/" className="font-bold hover:text-amber-700 dark:hover:text-amber-400 dark:text-white">Inicio</Link></li>
-          <li><Link to="/verPlano" className="font-bold hover:text-amber-700 dark:hover:text-amber-400 dark:text-white">Diseños</Link></li>
+          <li><Link to="/verPlano" className="font-bold hover:text-amber-700 dark:hover:text-amber-400 dark:text-white">carpinteros</Link></li>
         </ul>
 
         {/* LOGIN + DARKMODE (REORDENADO) */}

@@ -8,6 +8,10 @@ const auth = () => ({ headers: { Authorization: `Bearer ${storeAuth.getState().t
 
 export const mensajeError = (error, porDefecto) => error.response?.data?.msg || error.response?.data?.message || porDefecto
 
+// ---------- Listado público (sin iniciar sesión) ----------
+// Solo datos no sensibles (nunca celular ni cvUrl): se usa en la página pública "Carpinteros Disponibles".
+export const listarAprobadosPublico = async () => (await axios.get(`${API}/api/carpintero/publico/aprobados`)).data
+
 // ---------- Perfil y CV ----------
 export const obtenerPerfil = async () => (await axios.get(`${API}/api/carpintero/perfil`, auth())).data
 
