@@ -28,7 +28,6 @@ import ProtectedRoute from './routes/ProtectedRoute'
 import storeProfile from './context/storeProfile'
 import storeAuth from './context/storeAuth'
 import { Forbidden } from './pages/Forbidden'
-import AdminLogin from './pages/AdminLogin'
 import AdminRoute from './routes/AdminRoute'
 import AdminPanel from './pages/AdminPanel'
 import AdminCarpinteroDetail from './pages/AdminCarpinteroDetail'
@@ -93,7 +92,6 @@ function App() {
           <Route path="forbidden" element={<Forbidden />} />
           <Route index element={<Landing/>}/>
           <Route path='home' element={<Landing/>}/>
-          <Route path='admin/login' element={<AdminLogin />} />
           <Route path='login' element={<Login/>}/>
           <Route path='register' element={<Register/>}/>
           <Route path='forgot/:id' element={<Forgot/>}/>

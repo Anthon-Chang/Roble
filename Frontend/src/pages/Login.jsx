@@ -1,77 +1,37 @@
 import { useState } from "react"
 import { MdVisibility, MdVisibilityOff } from "react-icons/md"
 import { Link, useNavigate } from "react-router"
-import {useFetch} from '../hooks/useFetch'
 import { ToastContainer } from 'react-toastify'
 import { useForm } from 'react-hook-form'
 import storeAuth from "../context/storeAuth"
 import logo from '../../public/images/login_2.webp'
-import { GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
 import { toast } from 'react-toastify'
 import { loginUnificado } from '../services/clienteService'
 import { reglaEmail, reglaPasswordLogin } from "../helpers/validaciones"
 
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
-    // Solo se usa si la cuenta de Google es nueva (si ya existe, el backend respeta su rol registrado)
-    const [rolGoogle, setRolGoogle] = useState("cliente");
 
     const navigate = useNavigate()
     const { register, handleSubmit, formState: { errors } } = useForm()
-    const  fetchDataBackend = useFetch()
     const { setToken, setRol } = storeAuth()
-    const loginGoogleSuccess = async (credentialResponse) => {
-    try {
-        const response = await axios.post(
-            `${import.meta.env.VITE_BACKEND_URL}/api/auth/google`,
-            {
-                credential: credentialResponse.credential,
-                rol: rolGoogle,
-            }
-        )
 
-        setToken(response.data.token)
-        setRol(response.data.rol)
-
-        navigate("/dashboard")
-
-    } catch (error) {
-        console.error(error)
-        toast.error(error.response?.data?.msg || "No se pudo iniciar sesión con Google")
+    // Login único para administrador, carpintero y cliente: el rol lo determina
+    // la respuesta del backend (ver loginUnificado en clienteService.js), no una
+    // elección previa del usuario.
+    const loginUser = async (dataForm) => {
+        const toastId = toast.loading("Procesando solicitud...")
+        try {
+            const data = await loginUnificado(dataForm)
+            toast.dismiss(toastId)
+            setRol(data.rol)      // primero el rol, para que ya esté guardado cuando App.jsx llame a profile()
+            setToken(data.token)
+            navigate("/dashboard")
+        } catch (error) {
+            toast.dismiss(toastId)
+            toast.error(error.response?.data?.msg || "No se pudo iniciar sesión")
+        }
     }
-}
- 
-const loginAdmin = async (dataForm) => {
-    const url = `${import.meta.env.VITE_BACKEND_URL}/api/admin/login`;
-
-    const body = {
-        email: dataForm.email,
-        password: dataForm.password
-    };
-
-    const response = await fetchDataBackend(url, body, 'POST');
-
-    if (response && response.token) {
-        setToken(response.token);
-        setRol(response.rol);
-        navigate('/dashboard');
-    }
-};  
-
-const loginUser = async (dataForm) => {
-    const toastId = toast.loading("Procesando solicitud...")
-    try {
-        const data = await loginUnificado(dataForm)
-        toast.dismiss(toastId)
-        setRol(data.rol)      // primero el rol, para que ya esté guardado cuando App.jsx llame a profile()
-        setToken(data.token)
-        navigate("/dashboard")
-    } catch (error) {
-        toast.dismiss(toastId)
-        toast.error(error.response?.data?.msg || "No se pudo iniciar sesión")
-    }
-}
 
 
     return (
@@ -135,7 +95,7 @@ const loginUser = async (dataForm) => {
                 </div>
 
                 {/* Botón login */}
-                <button className="py-2 w-full bg-[#f59e0b] text-white rounded-xl 
+                <button className="py-2 w-full bg-[#f59e0b] text-white rounded-xl
                     hover:bg-[#bb4d00] transition">
                     Iniciar sesión
                 </button>
@@ -149,52 +109,14 @@ const loginUser = async (dataForm) => {
                 <hr className="flex-1" />
             </div>
 
-            {/* Google */}
-            <div className="w-full mt-5 flex flex-col items-center gap-3">
-                <p className="text-xs text-gray-600 dark:text-gray-300">
-                    Si es tu primera vez con Google, ¿cómo quieres ingresar?
-                </p>
-
-                <div className="flex gap-2">
-                    <button
-                        type="button"
-                        onClick={() => setRolGoogle("cliente")}
-                        className={`px-4 py-1.5 rounded-xl text-sm font-semibold border transition ${
-                            rolGoogle === "cliente"
-                                ? "bg-[#f59e0b] text-white border-[#f59e0b]"
-                                : "bg-transparent text-gray-700 dark:text-gray-200 border-gray-400 hover:border-[#f59e0b]"
-                        }`}
-                    >
-                        Soy cliente
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setRolGoogle("carpintero")}
-                        className={`px-4 py-1.5 rounded-xl text-sm font-semibold border transition ${
-                            rolGoogle === "carpintero"
-                                ? "bg-[#f59e0b] text-white border-[#f59e0b]"
-                                : "bg-transparent text-gray-700 dark:text-gray-200 border-gray-400 hover:border-[#f59e0b]"
-                        }`}
-                    >
-                        Soy carpintero
-                    </button>
-                </div>
-
-                <GoogleLogin
-                    onSuccess={loginGoogleSuccess}
-                    onError={() => {
-                        toast.error("Error al iniciar sesión con Google")
-                    }}
-                />
-            </div>
-            {/* Acceso administrador */}
-            <div className="mt-5 text-xs text-left">
-                <Link to="/admin/login"
-                    className="underline text-gray-700 hover:text-gray-900 dark:hover:text-white">
-                    Iniciar sesión como administrador
-                </Link>
-            </div>
-
+            {/* Registrarse: mismo ancho/alto que el botón de Iniciar sesión */}
+            <Link
+                to="/register"
+                className="mt-4 py-2 w-full block text-center bg-[#f59e0b] text-white rounded-xl
+                    hover:bg-[#bb4d00] transition"
+            >
+                Registrarse
+            </Link>
 
             {/* Olvidaste tu contraseña */}
             <div className="mt-5 text-xs text-left">
@@ -203,18 +125,15 @@ const loginUser = async (dataForm) => {
                 </Link>
             </div>
 
-            {/* Enlaces inferiores */}
-            <div className="mt-3 flex justify-between text-sm">
+            {/* Enlace inferior */}
+            <div className="mt-3 text-sm">
                 <Link to="/" className="py-2 px-5 bg-[#f59e0b] text-white rounded-xl hover:bg-[#bb4d00] transition">
                     Regresar
-                </Link>
-                <Link to="/register" className="py-2 px-5 bg-[#f59e0b] text-white rounded-xl hover:bg-[#bb4d00] transition">
-                    Registrarse
                 </Link>
             </div>
         </div>
 
-        
+
 
     </div>
 );
@@ -222,4 +141,3 @@ const loginUser = async (dataForm) => {
 };
 
 export default Login;
-
