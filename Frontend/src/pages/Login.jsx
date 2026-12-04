@@ -118,6 +118,7 @@ const loginUser = async (dataForm) => {
                             type={showPassword ? "text" : "password"}
                             placeholder="************"
                             className="w-full rounded-md border border-gray-300 px-3 py-2 pr-10 "
+                            autoComplete="current-password"
                             {...register("password", reglaPasswordLogin)}
                         />
                         {errors.password && <p className="text-red-800">{errors.password.message}</p>}
