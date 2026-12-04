@@ -104,6 +104,7 @@ const loginUser = async (dataForm) => {
                         type="email"
                         placeholder="Ingresa tu correo"
                         className="w-full rounded-md border border-gray-300 focus:ring-1 px-2 py-1"
+                        autoComplete="username"
                         {...register("email", reglaEmail)}
                     />
                     {errors.email && <p className="text-red-800">{errors.email.message}</p>}
