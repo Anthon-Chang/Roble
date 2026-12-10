@@ -8,7 +8,7 @@ const Profile = () => {
 
   if (!user) {
     return (
-      <p className="text-center text-gray-500">
+      <p className="text-center text-gray-500 dark:text-gray-400">
         Cargando perfil...
       </p>
     )
@@ -18,35 +18,24 @@ const Profile = () => {
   const puedeCambiarPassword = user.rol !== 'administrador'
 
   return (
-    <>
+    <div className="max-w-5xl mx-auto">
       <div>
-        <h1 className="font-black text-4xl text-gray-500">Perfil</h1>
-        <hr className="my-4 border-gray-300" />
-        <p className="mb-8">
+        <h1 className="font-black text-4xl text-gray-500 dark:text-gray-200">Perfil</h1>
+        <hr className="my-4 border-gray-300 dark:border-gray-700" />
+        <p className="mb-8 text-gray-600 dark:text-gray-400">
           Este módulo te permite gestionar el perfil del usuario
         </p>
       </div>
 
-      <div className="flex justify-around gap-x-8 flex-wrap gap-y-8 md:flex-nowrap">
-        <div className="w-full md:w-1/2">
-          <CardProfile />
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+        <CardProfile />
+
+        <div className="flex flex-col gap-6">
+          <FormProfile />
+          {puedeCambiarPassword && <CardPassword />}
         </div>
       </div>
-
-      <div className="flex justify-around gap-x-8 flex-wrap gap-y-8 md:flex-nowrap">
-        <div className={`w-full md:w-11/12 flex flex-col md:flex-row gap-x-8 mx-auto justify-center items-center`}>
-          <div className={puedeCambiarPassword ? "w-full md:w-5/12" : "w-full md:w-1/2"}>
-            <FormProfile />
-          </div>
-
-          {puedeCambiarPassword && (
-            <div className="w-full md:w-5/12">
-              <CardPassword />
-            </div>
-          )}
-        </div>
-      </div>
-    </>
+    </div>
   )
 }
 

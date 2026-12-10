@@ -13,6 +13,12 @@ const SUBIR_FOTO_POR_ROL = {
   cliente: subirFotoCliente,
 };
 
+const ETIQUETA_ROL = {
+  administrador: "Administrador",
+  carpintero: "Carpintero",
+  cliente: "Cliente",
+};
+
 export const CardProfile = () => {
   const { user } = storeProfile();
   const rol = storeAuth((s) => s.rol);
@@ -60,9 +66,9 @@ export const CardProfile = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 border border-slate-200 dark:border-gray-700
-                    h-auto p-6 flex flex-col items-center justify-between shadow-xl rounded-lg
-                    text-gray-800 dark:text-gray-200 space-y-3">
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700
+                    rounded-xl shadow-sm p-6 flex flex-col items-center gap-4
+                    text-gray-800 dark:text-gray-200 lg:self-start">
 
       {/* Imagen del usuario (clic, "lupa" o arrastrar y soltar para cambiarla) */}
       <div
@@ -76,8 +82,8 @@ export const CardProfile = () => {
           src={user?.fotoUrl || "https://cdn-icons-png.flaticon.com/512/4715/4715329.png"}
           alt="img-client"
           className={`m-auto rounded-full border-2 border-amber-700 object-cover ${subiendo ? "opacity-60" : ""}`}
-          width={120}
-          height={120}
+          width={96}
+          height={96}
         />
 
         {subiendo && (
@@ -95,13 +101,24 @@ export const CardProfile = () => {
         </label>
       </div>
 
-      {/* Información del usuario */}
-      <div className="w-full space-y-2">
-        <div className="flex"><b>Nombre:</b><p className="ml-2">{user?.nombre || "--"}</p></div>
-        {user?.apellido && <div className="flex"><b>Apellido:</b><p className="ml-2">{user?.apellido}</p></div>}
-        {user?.direccion && <div className="flex"><b>Dirección:</b><p className="ml-2">{user?.direccion}</p></div>}
-        <div className="flex"><b>Celular:</b><p className="ml-2">{user?.celular || "--"}</p></div>
-        <div className="flex"><b>Correo:</b><p className="ml-2">{user?.email || "--"}</p></div>
+      {/* Identidad: nombre + rol */}
+      <div className="text-center">
+        <p className="font-bold text-lg leading-tight">
+          {user?.nombre || "--"} {user?.apellido || ""}
+        </p>
+        <span className="inline-block mt-1 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+          {ETIQUETA_ROL[rol] || rol}
+        </span>
+      </div>
+
+      {/* Datos de contacto (resumen; se editan en el formulario) */}
+      <div className="w-full border-t border-gray-200 dark:border-gray-700 pt-3 space-y-2 text-sm">
+        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
+          <span aria-hidden="true">📱</span><span>{user?.celular || "--"}</span>
+        </div>
+        <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300 break-all">
+          <span aria-hidden="true">✉️</span><span>{user?.email || "--"}</span>
+        </div>
       </div>
     </div>
   );
