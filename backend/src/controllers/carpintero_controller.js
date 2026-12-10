@@ -16,7 +16,7 @@ import {
 } from "../helpers/password.js"
 import { sinSecretos } from "../helpers/firestore.js"
 import { carpinteroDisponible, expirarSuspensionSiVencida } from "../helpers/suspensiones.js"
-import { subirArchivo } from "../helpers/storage.js"
+import { subirArchivo, eliminarArchivo } from "../helpers/storage.js"
 import { limpiarTemporales, validarImagen, validarPdf } from "../helpers/archivos.js"
 import {
     combinar,
@@ -345,7 +345,10 @@ const subirCV = async (req, res) => {
         const error = await validarPdf(archivo)
         if (error) return res.status(400).json({ msg: error })
 
-        const { url, path } = await subirArchivo(archivo, "cvs", { rutaFija: `cvs/${req.user._id}/cv.pdf` })
+        // Sin extensión en el public_id: Cloudinary ya añade ".pdf" al servir el archivo
+        const { url, path } = await subirArchivo(archivo, "cvs", { rutaFija: `cvs/${req.user._id}/cv` })
+        // CV subido antes con public_id "cv.pdf" (URL con doble .pdf): se elimina para no dejarlo huérfano
+        if (req.user.cvPath && req.user.cvPath !== path) await eliminarArchivo(req.user.cvPath)
 
         const cambios = { cvUrl: url, cvPath: path, cvActualizado: new Date() }
         // Un perfil rechazado vuelve a revisión al subir un CV nuevo
