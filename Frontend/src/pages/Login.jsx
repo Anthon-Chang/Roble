@@ -11,10 +11,20 @@ import { reglaEmail, reglaPasswordLogin } from "../helpers/validaciones"
 
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
+    // Cuando el mismo correo+contraseña son válidos como cliente y como carpintero a la vez,
+    // se guardan aquí las dos respuestas (ya autenticadas) para que el usuario elija con cuál entrar.
+    const [opcionesRol, setOpcionesRol] = useState(null);
 
     const navigate = useNavigate()
     const { register, handleSubmit, formState: { errors } } = useForm()
     const { setToken, setRol } = storeAuth()
+
+    const entrarCon = (data) => {
+        setRol(data.rol)      // primero el rol, para que ya esté guardado cuando App.jsx llame a profile()
+        setToken(data.token)
+        setOpcionesRol(null)
+        navigate("/dashboard")
+    }
 
     // Login único para administrador, carpintero y cliente: el rol lo determina
     // la respuesta del backend (ver loginUnificado en clienteService.js), no una
@@ -24,9 +34,13 @@ const Login = () => {
         try {
             const data = await loginUnificado(dataForm)
             toast.dismiss(toastId)
-            setRol(data.rol)      // primero el rol, para que ya esté guardado cuando App.jsx llame a profile()
-            setToken(data.token)
-            navigate("/dashboard")
+            if (data.requiereSeleccionRol) {
+                // El correo y la contraseña ingresados son válidos tanto para una cuenta
+                // de cliente como de carpintero: se le pregunta al usuario con cuál entrar.
+                setOpcionesRol(data)
+                return
+            }
+            entrarCon(data)
         } catch (error) {
             toast.dismiss(toastId)
             toast.error(error.response?.data?.msg || "No se pudo iniciar sesión")
@@ -133,7 +147,46 @@ const Login = () => {
             </div>
         </div>
 
+        {/* Modal: el correo y la contraseña son válidos para una cuenta de cliente y una de
+            carpintero a la vez, así que el usuario debe elegir con cuál rol quiere ingresar. */}
+        {opcionesRol && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="w-full max-w-sm rounded-xl bg-white dark:bg-[#1e2939] shadow-xl overflow-hidden">
+                    <div className="bg-amber-700 text-white px-5 py-3">
+                        <h2 className="text-lg font-semibold">¿Cómo deseas ingresar?</h2>
+                    </div>
+                    <div className="p-5 space-y-3">
+                        <p className="text-sm text-gray-600 dark:text-gray-300">
+                            Este correo tiene una cuenta registrada como cliente y otra como carpintero.
+                            Elige con cuál rol quieres iniciar sesión.
+                        </p>
 
+                        <button
+                            type="button"
+                            onClick={() => entrarCon(opcionesRol.cliente)}
+                            className="w-full py-2 bg-[#f59e0b] text-white rounded-xl hover:bg-[#bb4d00] transition"
+                        >
+                            Ingresar como Cliente
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => entrarCon(opcionesRol.carpintero)}
+                            className="w-full py-2 bg-[#f59e0b] text-white rounded-xl hover:bg-[#bb4d00] transition"
+                        >
+                            Ingresar como Carpintero
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setOpcionesRol(null)}
+                            className="w-full py-1.5 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-white underline"
+                        >
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
 
     </div>
 );

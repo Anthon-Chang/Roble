@@ -16,14 +16,30 @@ export const loginUnificado = async ({ email, password }) => {
     // se continúa probando con carpintero/cliente sin interrumpir el flujo.
   }
 
-  try {
-    const { data } = await axios.post(`${API}/api/carpintero/login`, { email, password })
-    return data
-  } catch (e) {
-    if (e.response?.status !== 404) throw e
+  // El mismo correo puede estar registrado como carpintero y como cliente (cada uno con
+  // su propia contraseña). Se intentan los dos logins en paralelo: si la contraseña
+  // ingresada es válida para AMBOS, hay una ambigüedad real y se le pregunta al usuario
+  // con qué rol quiere ingresar. Si solo es válida para uno, se continúa como siempre.
+  const [resCarpintero, resCliente] = await Promise.allSettled([
+    axios.post(`${API}/api/carpintero/login`, { email, password }),
+    axios.post(`${API}/api/cliente/login`, { email, password }),
+  ])
+
+  const okCarpintero = resCarpintero.status === "fulfilled" ? resCarpintero.value.data : null
+  const okCliente = resCliente.status === "fulfilled" ? resCliente.value.data : null
+
+  if (okCarpintero && okCliente) {
+    return { requiereSeleccionRol: true, carpintero: okCarpintero, cliente: okCliente }
   }
-  const { data } = await axios.post(`${API}/api/cliente/login`, { email, password })
-  return data // { token, rol: "cliente", _id, nombre, apellido, email }
+  if (okCarpintero) return okCarpintero
+  if (okCliente) return okCliente
+
+  // Ninguno tuvo éxito: se conserva el mismo criterio de error que antes
+  // (si el carpintero no existe, el error relevante es el del cliente).
+  const errorCarpintero = resCarpintero.reason
+  const errorCliente = resCliente.reason
+  if (errorCarpintero?.response?.status !== 404) throw errorCarpintero
+  throw errorCliente
 }
 
 // Recuperar contraseña unificado: primero carpintero; si no existe (404) prueba con cliente
