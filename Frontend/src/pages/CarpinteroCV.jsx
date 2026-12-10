@@ -4,6 +4,7 @@ import { ToastContainer, toast } from "react-toastify"
 import storeAuth from "../context/storeAuth"
 import { guardarCV, obtenerMiCV, mensajeError } from "../services/carpinteroService"
 import CarpinteroNav, { BADGE } from "../components/carpintero/CarpinteroNav"
+import FileUploadField from "../components/common/FileUploadField.jsx"
 
 const MAX_MB = 5
 
@@ -14,7 +15,8 @@ const CarpinteroCV = () => {
   const [archivo, setArchivo] = useState(null)
   const [progreso, setProgreso] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [inputKey, setInputKey] = useState(0) // para limpiar el input file
+  const [estadoArchivo, setEstadoArchivo] = useState("idle") // idle | uploading | success | error
+  const [errorArchivo, setErrorArchivo] = useState("")
 
   const cargar = async () => {
     try {
@@ -30,36 +32,47 @@ const CarpinteroCV = () => {
 
   useEffect(() => { cargar() }, [])
 
-  const elegirArchivo = (e) => {
-    const f = e.target.files[0]
-    if (!f) return setArchivo(null)
+  const elegirArchivo = (f) => {
     if (!f.name.toLowerCase().endsWith(".pdf")) {
       toast.error("El CV debe estar en formato .pdf")
-      e.target.value = ""
-      return setArchivo(null)
+      setEstadoArchivo("error")
+      setErrorArchivo("El CV debe estar en formato .pdf")
+      return
     }
     if (f.size > MAX_MB * 1024 * 1024) {
       toast.error(`El CV no puede superar los ${MAX_MB} MB`)
-      e.target.value = ""
-      return setArchivo(null)
+      setEstadoArchivo("error")
+      setErrorArchivo(`El CV no puede superar los ${MAX_MB} MB`)
+      return
     }
     setArchivo(f)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
+  }
+
+  const quitarArchivo = () => {
+    setArchivo(null)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
   }
 
   const enviar = async (e) => {
     e.preventDefault()
     if (!archivo) return toast.error("Selecciona un archivo PDF")
     setSaving(true)
+    setEstadoArchivo("uploading")
     setProgreso(0)
     try {
       const data = await guardarCV(archivo, Boolean(cv), setProgreso)
-      toast.success(data.msg || "CV guardado")
+      toast.success(data.msg || "¡CV subido correctamente!")
+      setEstadoArchivo("success")
       setArchivo(null)
-      setInputKey((k) => k + 1)
       await cargar()
     } catch (error) {
       if (error.response?.status === 401) return clearToken()
       toast.error(mensajeError(error, "No se pudo guardar el CV"))
+      setEstadoArchivo("error")
+      setErrorArchivo("No se pudo guardar el CV, vuelve a intentarlo")
     } finally {
       setSaving(false)
     }
@@ -111,25 +124,23 @@ const CarpinteroCV = () => {
           <section className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-semibold text-gray-700 mb-3">{cv ? "Actualizar CV" : "Subir CV"}</h2>
             <form onSubmit={enviar} className="space-y-4">
-              <input
-                key={inputKey}
-                type="file"
+              <FileUploadField
+                id="cvInput"
+                hint={`Solo PDF, máximo ${MAX_MB} MB.`}
                 accept="application/pdf,.pdf"
-                onChange={elegirArchivo}
-                className="block w-full rounded-md border border-gray-300 py-1 px-2 text-gray-500"
+                file={archivo}
+                status={saving ? "uploading" : estadoArchivo}
+                progress={saving ? progreso : undefined}
+                errorMessage={errorArchivo}
+                onFileSelected={elegirArchivo}
+                onClear={quitarArchivo}
+                disabled={saving}
               />
-              <p className="text-xs text-gray-500">Solo PDF, máximo {MAX_MB} MB.</p>
 
               {cv?.estadoAprobacion === "rechazado" && (
                 <p className="text-xs rounded-md bg-amber-50 text-amber-800 border border-amber-300 p-2">
                   Tu perfil fue rechazado. Al subir un CV nuevo volverá a quedar en revisión.
                 </p>
-              )}
-
-              {saving && (
-                <div className="w-full bg-gray-200 rounded h-2">
-                  <div className="bg-amber-700 h-2 rounded" style={{ width: `${progreso}%` }} />
-                </div>
               )}
 
               <button

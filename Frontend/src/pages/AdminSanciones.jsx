@@ -6,6 +6,7 @@ import { listarUsuarios } from "../services/adminService"
 import { listarQuejas } from "../services/quejaService"
 import { actualizarSancion, crearSancion, listarSanciones, mensajeError } from "../services/sancionService"
 import { reglaTextoCorto } from "../helpers/validaciones"
+import FileUploadField from "../components/common/FileUploadField.jsx"
 
 const NIVELES = {
   retencion_pago: "Retención del pago",
@@ -27,6 +28,8 @@ const AdminSanciones = () => {
   const [modalCrear, setModalCrear] = useState(false)
   const [detalle, setDetalle] = useState(null)
   const [evidencia, setEvidencia] = useState(null)
+  const [estadoEvidencia, setEstadoEvidencia] = useState("idle") // idle | uploading | success | error
+  const [errorEvidencia, setErrorEvidencia] = useState("")
   const [saving, setSaving] = useState(false)
   const [motivoEdit, setMotivoEdit] = useState("")
 
@@ -71,15 +74,28 @@ const AdminSanciones = () => {
     [quejas, carpinteroElegido]
   )
 
-  const elegirEvidencia = (e) => {
-    const f = e.target.files[0]
-    if (!f) return setEvidencia(null)
+  const elegirEvidencia = (f) => {
     if (![".jpg", ".jpeg", ".png", ".webp"].some((x) => f.name.toLowerCase().endsWith(x))) {
       toast.error("La evidencia debe ser una imagen .jpg, .jpeg, .png o .webp")
-      e.target.value = ""
-      return setEvidencia(null)
+      setEstadoEvidencia("error")
+      setErrorEvidencia("La evidencia debe ser una imagen .jpg, .jpeg, .png o .webp")
+      return
     }
     setEvidencia(f)
+    setEstadoEvidencia("idle")
+    setErrorEvidencia("")
+  }
+
+  const quitarEvidencia = () => {
+    setEvidencia(null)
+    setEstadoEvidencia("idle")
+    setErrorEvidencia("")
+  }
+
+  const cerrarModalCrear = () => {
+    setModalCrear(false)
+    reset()
+    quitarEvidencia()
   }
 
   const crear = async (d) => {
@@ -92,15 +108,21 @@ const AdminSanciones = () => {
     if (evidencia) form.append("evidencia", evidencia)
 
     setSaving(true)
+    if (evidencia) setEstadoEvidencia("uploading")
     try {
       const data = await crearSancion(form)
       toast.success(data.msg)
+      if (evidencia) setEstadoEvidencia("success")
       setModalCrear(false)
       reset()
       setEvidencia(null)
       cargarSanciones()
     } catch (error) {
       manejarError(error, "No se pudo registrar la sanción")
+      if (evidencia) {
+        setEstadoEvidencia("error")
+        setErrorEvidencia("No se pudo subir la evidencia, vuelve a intentarlo")
+      }
     } finally {
       setSaving(false)
     }
@@ -260,13 +282,22 @@ const AdminSanciones = () => {
               </div>
             )}
 
-            <div>
-              <label className="mb-1 block text-sm font-semibold">Evidencia (opcional)</label>
-              <input type="file" accept="image/*" onChange={elegirEvidencia} className={`${inputCls} text-gray-500`} />
-            </div>
+            <FileUploadField
+              id="evidenciaSancionInput"
+              label="Evidencia (opcional)"
+              hint="JPG, JPEG, PNG o WEBP"
+              accept="image/*"
+              compact
+              file={evidencia}
+              status={saving && evidencia ? "uploading" : estadoEvidencia}
+              errorMessage={errorEvidencia}
+              onFileSelected={elegirEvidencia}
+              onClear={quitarEvidencia}
+              disabled={saving}
+            />
 
             <div className="flex justify-end gap-3 pt-2">
-              <button type="button" onClick={() => { setModalCrear(false); reset(); setEvidencia(null) }} className="px-4 py-2 border border-gray-300 rounded-lg">
+              <button type="button" onClick={cerrarModalCrear} className="px-4 py-2 border border-gray-300 rounded-lg">
                 Cancelar
               </button>
               <button disabled={saving} className="px-4 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:opacity-50">

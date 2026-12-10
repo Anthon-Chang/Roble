@@ -5,6 +5,7 @@ import { ToastContainer, toast } from "react-toastify"
 import storeAuth from "../../context/storeAuth"
 import { listarCarpinteros, mensajeError, solicitarProyecto } from "../../services/clienteService"
 import ClienteNav from "../../components/cliente/ClienteNav"
+import FileUploadField from "../../components/common/FileUploadField.jsx"
 import { reglaTextoCorto, reglaMaxPalabras, contarPalabras, CONTENIDO_VALIDO } from "../../helpers/validaciones"
 
 const hoy = () => new Date().toISOString().slice(0, 10)
@@ -17,6 +18,8 @@ const SolicitarProyecto = () => {
   const clearToken = storeAuth((s) => s.clearToken)
   const [carpinteros, setCarpinteros] = useState([])
   const [imagen, setImagen] = useState(null)
+  const [estadoImagen, setEstadoImagen] = useState("idle") // idle | uploading | success | error
+  const [errorImagen, setErrorImagen] = useState("")
   const [saving, setSaving] = useState(false)
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm()
   const descripcionValor = watch("descripcionProyecto", "")
@@ -36,20 +39,28 @@ const SolicitarProyecto = () => {
     cargar()
   }, [])
 
-  const elegirImagen = (e) => {
-    const f = e.target.files[0]
-    if (!f) return setImagen(null)
+  const elegirImagen = (f) => {
     if (![".jpg", ".jpeg", ".png", ".webp"].some((x) => f.name.toLowerCase().endsWith(x))) {
       toast.error("La imagen debe ser .jpg, .jpeg, .png o .webp")
-      e.target.value = ""
-      return setImagen(null)
+      setEstadoImagen("error")
+      setErrorImagen("La imagen debe ser .jpg, .jpeg, .png o .webp")
+      return
     }
     if (f.size > 5 * 1024 * 1024) {
       toast.error("La imagen no puede superar los 5 MB")
-      e.target.value = ""
-      return setImagen(null)
+      setEstadoImagen("error")
+      setErrorImagen("La imagen no puede superar los 5 MB")
+      return
     }
     setImagen(f)
+    setEstadoImagen("idle")
+    setErrorImagen("")
+  }
+
+  const quitarImagen = () => {
+    setImagen(null)
+    setEstadoImagen("idle")
+    setErrorImagen("")
   }
 
   const enviar = async (d) => {
@@ -60,13 +71,19 @@ const SolicitarProyecto = () => {
     if (imagen) form.append("imagenProyecto", imagen)
 
     setSaving(true)
+    if (imagen) setEstadoImagen("uploading")
     try {
       const r = await solicitarProyecto(form)
-      toast.success(r.msg || "Proyecto generado")
+      toast.success(r.msg || "¡Proyecto generado correctamente!")
+      if (imagen) setEstadoImagen("success")
       setTimeout(() => navigate("/dashboard/mis-proyectos"), 1200)
     } catch (e) {
       if (e.response?.status === 401) return clearToken()
       toast.error(mensajeError(e, "No se pudo solicitar el proyecto"))
+      if (imagen) {
+        setEstadoImagen("error")
+        setErrorImagen("No se pudo subir la imagen, vuelve a intentarlo")
+      }
       setSaving(false)
     }
   }
@@ -136,10 +153,18 @@ const SolicitarProyecto = () => {
           </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-sm font-semibold">Imagen de referencia (opcional)</label>
-          <input type="file" accept="image/*" onChange={elegirImagen} className={`${inputCls} text-gray-500`} />
-        </div>
+        <FileUploadField
+          id="imagenSolicitudInput"
+          label="Imagen de referencia (opcional)"
+          hint="JPG, JPEG, PNG o WEBP, máximo 5 MB"
+          accept="image/*"
+          file={imagen}
+          status={saving && imagen ? "uploading" : estadoImagen}
+          errorMessage={errorImagen}
+          onFileSelected={elegirImagen}
+          onClear={quitarImagen}
+          disabled={saving}
+        />
 
         <button disabled={saving} className="px-6 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 disabled:opacity-50">
           {saving ? "Enviando..." : "Enviar solicitud"}
@@ -149,4 +174,4 @@ const SolicitarProyecto = () => {
   )
 }
 
-export default SolicitarProyecto    
+export default SolicitarProyecto

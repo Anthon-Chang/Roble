@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import { generateAvatar, convertBlobToBase64 } from "../../helpers/consultarIA"
 import { toast, ToastContainer } from "react-toastify"
 import ThreeViewer from "../model3D/model3DViewer.jsx";
+import FileUploadField from "../common/FileUploadField.jsx"
 import {reglaEmail, reglaCelular, reglaCedulaRuc, reglaNombre,reglaTextoCorto, reglaMaxPalabras, soloDigitos, hoyISO, contarPalabras,} from "../../helpers/validaciones"
 
 const MAX_PALABRAS_DESC = 50
@@ -23,6 +24,11 @@ export const Form = ({project}) => {
         prompt: "",
         loading: false,
     });
+
+    // Estado visual de la carga de la imagen del proyecto (HU de interactividad de carga)
+    const [imagenProyectoFile, setImagenProyectoFile] = useState(null)
+    const [imagenProyectoStatus, setImagenProyectoStatus] = useState("idle") // idle | success | error
+    const [imagenProyectoError, setImagenProyectoError] = useState("")
 
     const navigate = useNavigate()
     const { register, handleSubmit, formState: { errors }, setValue, watch , reset } = useForm()
@@ -90,7 +96,7 @@ export const Form = ({project}) => {
                 .toLocaleDateString('en-CA', { timeZone: 'UTC' }),
             descripcionProyecto: project.descripcionProyecto,
             modelo3DUrl: project.modelo3DUrl,
-            imageOption: "upload" 
+            imageOption: "upload"
         })
     }
 }, [project, reset])
@@ -153,7 +159,13 @@ export const Form = ({project}) => {
     }
 
     if (response) {
+        if (dataForm.imageOption === "upload") {
+            setImagenProyectoStatus("success")
+        }
         setTimeout(() => navigate("/dashboard/list"), 1400)
+    } else if (dataForm.imageOption === "upload") {
+        setImagenProyectoError("No se pudo subir la imagen, vuelve a intentarlo")
+        setImagenProyectoStatus("error")
     }
 
 }
@@ -223,19 +235,26 @@ export const Form = ({project}) => {
 
                 {selectedOption === "upload" && (
                     <div className="mt-5">
-                        <label className="mb-2 block text-sm font-semibold">Subir Imagen</label>
-
-                        <input
-                        type="file"
-                        accept="image/*"
-                        className="block w-full rounded-md border border-gray-300 py-1 px-2 text-gray-500 mb-5"
-                        onChange={(e) => {
-                            const file = e.target.files[0]
-                            if (file) {
-                            setValue("imagenProyecto", e.target.files)   // 👈 esto es lo que faltaba
-                            }
-                        }}
-                        />  
+                        <FileUploadField
+                            id="imagenProyectoInput"
+                            label="Subir Imagen"
+                            hint="JPG, PNG o WEBP"
+                            accept="image/*"
+                            file={imagenProyectoFile}
+                            status={imagenProyectoStatus}
+                            errorMessage={imagenProyectoError}
+                            onFileSelected={(file) => {
+                                setImagenProyectoFile(file)
+                                setImagenProyectoStatus("idle")
+                                setImagenProyectoError("")
+                                setValue("imagenProyecto", [file]) // 👈 lo que usa registerProject al enviar
+                            }}
+                            onClear={() => {
+                                setImagenProyectoFile(null)
+                                setImagenProyectoStatus("idle")
+                                setValue("imagenProyecto", undefined)
+                            }}
+                        />
                     </div>
                     )}
 

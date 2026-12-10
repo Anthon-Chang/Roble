@@ -7,10 +7,6 @@ const auth = () => ({ headers: { Authorization: `Bearer ${storeAuth.getState().t
 export const mensajeError = (e, porDefecto) =>
   e.response?.data?.msg || e.response?.data?.message || porDefecto
 
-// Login unificado: primero administrador; si esas credenciales no corresponden a un admin,
-// prueba carpintero; si no existe (404) prueba con la ruta del cliente.
-// El formulario de Login es único para los tres roles: el rol real lo determina
-// la respuesta del backend (data.rol), no una elección previa del usuario.
 export const loginUnificado = async ({ email, password }) => {
   try {
     const { data } = await axios.post(`${API}/api/admin/login`, { email, password })

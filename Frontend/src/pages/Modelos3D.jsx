@@ -7,6 +7,7 @@ import {
 } from "../services/carpinteroService"
 import CarpinteroNav from "../components/carpintero/CarpinteroNav"
 import ThreeViewer from "../components/model3D/model3DViewer.jsx"
+import FileUploadField from "../components/common/FileUploadField.jsx"
 import { contarPalabras, REGEX } from "../helpers/validaciones"
 
 const EXTENSIONES = [".obj", ".glb", ".gltf"]
@@ -26,6 +27,8 @@ const FormularioModelo = ({ modelo, onClose, onSaved, onUnauthorized }) => {
   const [name, setName] = useState(modelo?.name || "")
   const [description, setDescription] = useState(modelo?.description || "")
   const [archivo, setArchivo] = useState(null)
+  const [estadoArchivo, setEstadoArchivo] = useState("idle") // idle | uploading | success | error
+  const [errorArchivo, setErrorArchivo] = useState("")
   const [progreso, setProgreso] = useState(0)
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState({})
@@ -54,21 +57,29 @@ const FormularioModelo = ({ modelo, onClose, onSaved, onUnauthorized }) => {
     return Object.keys(errs).length === 0
   }
 
-  const elegirArchivo = (e) => {
-    const f = e.target.files[0]
-    if (!f) return setArchivo(null)
+  const elegirArchivo = (f) => {
     const ext = f.name.slice(f.name.lastIndexOf(".")).toLowerCase()
     if (!EXTENSIONES.includes(ext)) {
       toast.error("Formato no compatible: usa .obj, .glb o .gltf")
-      e.target.value = ""
-      return setArchivo(null)
+      setEstadoArchivo("error")
+      setErrorArchivo("Formato no compatible: usa .obj, .glb o .gltf")
+      return
     }
     if (f.size > MAX_MB * 1024 * 1024) {
       toast.error(`El modelo no puede superar los ${MAX_MB} MB`)
-      e.target.value = ""
-      return setArchivo(null)
+      setEstadoArchivo("error")
+      setErrorArchivo(`El modelo no puede superar los ${MAX_MB} MB`)
+      return
     }
     setArchivo(f)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
+  }
+
+  const quitarArchivo = () => {
+    setArchivo(null)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
   }
 
   const enviar = async (e) => {
@@ -82,15 +93,21 @@ const FormularioModelo = ({ modelo, onClose, onSaved, onUnauthorized }) => {
     if (archivo) form.append("modelo", archivo)
 
     setSaving(true)
+    if (archivo) setEstadoArchivo("uploading")
     try {
       const guardado = modelo
         ? await actualizarModelo(modelo._id, form, setProgreso)
         : await crearModelo(form, setProgreso)
-      toast.success(modelo ? "Modelo actualizado" : "Modelo publicado")
+      toast.success(modelo ? "Modelo actualizado" : "¡Modelo publicado correctamente!")
+      if (archivo) setEstadoArchivo("success")
       onSaved(guardado)
     } catch (error) {
       if (error.response?.status === 401) return onUnauthorized()
       toast.error(mensajeError(error, "No se pudo guardar el modelo"))
+      if (archivo) {
+        setEstadoArchivo("error")
+        setErrorArchivo("No se pudo subir el archivo, vuelve a intentarlo")
+      }
     } finally {
       setSaving(false)
     }
@@ -132,19 +149,19 @@ const FormularioModelo = ({ modelo, onClose, onSaved, onUnauthorized }) => {
           </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-semibold mb-1">
-            Archivo 3D {modelo && <span className="font-normal text-gray-500">(opcional: reemplaza el actual)</span>}
-          </label>
-          <input type="file" accept=".obj,.glb,.gltf" onChange={elegirArchivo} className={`${inputCls} text-gray-500`} />
-          <p className="text-xs text-gray-500 mt-1">.obj, .glb o .gltf · máximo {MAX_MB} MB</p>
-        </div>
-
-        {saving && (
-          <div className="w-full bg-gray-200 rounded h-2">
-            <div className="bg-amber-700 h-2 rounded" style={{ width: `${progreso}%` }} />
-          </div>
-        )}
+        <FileUploadField
+          id="modelo3DInput"
+          label={<>Archivo 3D {modelo && <span className="font-normal text-gray-500">(opcional: reemplaza el actual)</span>}</>}
+          hint={`.obj, .glb o .gltf · máximo ${MAX_MB} MB`}
+          accept=".obj,.glb,.gltf"
+          file={archivo}
+          status={saving && archivo ? "uploading" : estadoArchivo}
+          progress={saving && archivo ? progreso : undefined}
+          errorMessage={errorArchivo}
+          onFileSelected={elegirArchivo}
+          onClear={quitarArchivo}
+          disabled={saving}
+        />
 
         <div className="flex justify-end gap-3">
           <button type="button" disabled={saving} onClick={onClose} className="px-4 py-2 border border-gray-300 rounded-lg">

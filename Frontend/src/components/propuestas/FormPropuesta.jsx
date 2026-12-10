@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form"
 import { toast } from "react-toastify"
 import { enviarPropuesta, mensajeError } from "../../services/propuestaService"
 import { reglaMaxPalabras, contarPalabras } from "../../helpers/validaciones"
+import FileUploadField from "../common/FileUploadField.jsx"
 
 const FORMATOS_VALIDOS = [".obj", ".glb", ".gltf"]
 const MAX_PALABRAS_DESC = 50
@@ -10,10 +11,34 @@ const MAX_PALABRAS_DESC = 50
 // Formulario del carpintero aprobado para enviar una propuesta de diseño 3D (HU-011)
 // sobre un proyecto del que es dueño.
 const FormPropuesta = ({ proyectoId, onEnviada }) => {
-  const { register, handleSubmit, reset, watch, formState: { errors } } = useForm()
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm()
   const [progreso, setProgreso] = useState(0)
   const [enviando, setEnviando] = useState(false)
+  const [archivoModelo, setArchivoModelo] = useState(null)
+  const [estadoArchivo, setEstadoArchivo] = useState("idle") // idle | uploading | success | error
+  const [errorArchivo, setErrorArchivo] = useState("")
   const descripcionValor = watch("description", "")
+
+  const elegirModelo = (file) => {
+    const extension = `.${file.name.split(".").pop().toLowerCase()}`
+    if (!FORMATOS_VALIDOS.includes(extension)) {
+      toast.error(`Formato no permitido. Usa: ${FORMATOS_VALIDOS.join(", ")}`)
+      setEstadoArchivo("error")
+      setErrorArchivo(`Formato no permitido. Usa: ${FORMATOS_VALIDOS.join(", ")}`)
+      return
+    }
+    setArchivoModelo(file)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
+    setValue("modelo", [file])
+  }
+
+  const quitarModelo = () => {
+    setArchivoModelo(null)
+    setEstadoArchivo("idle")
+    setErrorArchivo("")
+    setValue("modelo", undefined)
+  }
 
   const onSubmit = async (dataForm) => {
     const archivo = dataForm.modelo?.[0]
@@ -25,17 +50,22 @@ const FormPropuesta = ({ proyectoId, onEnviada }) => {
     }
 
     setEnviando(true)
+    setEstadoArchivo("uploading")
     setProgreso(0)
     try {
       const { msg } = await enviarPropuesta(
         { proyectoId, description: dataForm.description, archivo },
         setProgreso
       )
-      toast.success(msg || "Propuesta enviada correctamente")
+      toast.success(msg || "¡Propuesta enviada correctamente!")
+      setEstadoArchivo("success")
       reset()
+      setArchivoModelo(null)
       onEnviada?.()
     } catch (error) {
       toast.error(mensajeError(error, "No se pudo enviar la propuesta"))
+      setEstadoArchivo("error")
+      setErrorArchivo("No se pudo subir el archivo, vuelve a intentarlo")
     } finally {
       setEnviando(false)
     }
@@ -62,24 +92,19 @@ const FormPropuesta = ({ proyectoId, onEnviada }) => {
         </div>
       </div>
 
-      <div>
-        <label className="mb-1 block text-sm font-semibold text-gray-600">
-          Archivo 3D (.obj, .glb, .gltf)
-        </label>
-        <input
-          type="file"
-          accept=".obj,.glb,.gltf"
-          className="block w-full text-sm text-gray-600"
-          {...register("modelo", { required: "Debes adjuntar el archivo del modelo" })}
-        />
-        {errors.modelo && <p className="text-red-600 text-sm">{errors.modelo.message}</p>}
-      </div>
-
-      {enviando && (
-        <div className="w-full bg-gray-200 rounded-full h-2">
-          <div className="bg-amber-600 h-2 rounded-full" style={{ width: `${progreso}%` }} />
-        </div>
-      )}
+      <FileUploadField
+        id="modeloPropuestaInput"
+        label="Archivo 3D (.obj, .glb, .gltf)"
+        hint=".obj, .glb o .gltf"
+        accept=".obj,.glb,.gltf"
+        file={archivoModelo}
+        status={enviando ? "uploading" : estadoArchivo}
+        progress={enviando ? progreso : undefined}
+        errorMessage={errorArchivo}
+        onFileSelected={elegirModelo}
+        onClear={quitarModelo}
+        disabled={enviando}
+      />
 
       <button
         type="submit"
