@@ -126,6 +126,8 @@ const crearCliente = async () => {
         json: { nombre: "Ana", apellido: "Lopez", email, password: "clave12345", cedula: `17000000${String(contadorClientes).padStart(2, "0")}`, celular: "0988888888" },
     })
     assert.equal(registro.status, 201)
+    const [, doc] = [...db.collection("clientes").datos.entries()].find(([, d]) => d.email === email)
+    assert.equal((await api("GET", `/api/cliente/confirmar/${doc.token}`)).status, 200)
     const login = await api("POST", "/api/cliente/login", { json: { email, password: "clave12345" } })
     assert.equal(login.status, 200)
     return { email, token: login.datos.token, id: login.datos._id }
@@ -232,6 +234,21 @@ describe("HU-001 / HU-002 Administrador", () => {
 })
 
 describe("HU-005 Crear cuenta de cliente", () => {
+    test("exige confirmar el correo antes de iniciar sesión", async () => {
+        const email = "sinconfirmar-cliente@test.com"
+        const reg = await api("POST", "/api/cliente/registro", { json: { nombre: "Ana", apellido: "Lopez", email, password: "clave12345", cedula: "1711111111", celular: "0988888888" } })
+        assert.equal(reg.status, 201)
+        const [id, doc] = [...db.collection("clientes").datos.entries()].find(([, d]) => d.email === email)
+        assert.equal(doc.confirmEmail, false)
+        assert.equal((await api("POST", "/api/cliente/login", { json: { email, password: "clave12345" } })).status, 403)
+        assert.equal((await api("GET", "/api/cliente/confirmar/token-falso")).status, 404)
+        assert.equal((await api("GET", `/api/cliente/confirmar/${doc.token}`)).status, 200)
+        assert.equal(db.collection("clientes").datos.get(id).confirmEmail, true)
+        assert.equal((await api("POST", "/api/cliente/login", { json: { email, password: "clave12345" } })).status, 200)
+        // El enlace sirve una sola vez
+        assert.equal((await api("GET", `/api/cliente/confirmar/${doc.token}`)).status, 404)
+    })
+
     test("registra, rechaza duplicados y permite iniciar sesión", async () => {
         const cliente = await crearCliente()
         const dup = await api("POST", "/api/cliente/registro", { json: { nombre: "Ana", apellido: "Lopez", email: cliente.email, password: "clave12345" } })

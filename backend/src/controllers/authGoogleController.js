@@ -51,8 +51,8 @@ export const loginGoogle = async (req, res) => {
         return res.status(403).json({ msg: "Tu cuenta está desactivada" })
       }
       let cliente = clienteExistente
-      if (cliente.provider !== "google") {
-        cliente = await Cliente.actualizar(cliente._id, { provider: "google" })
+      if (cliente.provider !== "google" || cliente.confirmEmail === false) {
+        cliente = await Cliente.actualizar(cliente._id, { provider: "google", confirmEmail: true })
       }
       return res.json({
         token: crearTokenJWT(cliente._id, cliente.rol, cliente.tokenVersion),
@@ -87,6 +87,7 @@ export const loginGoogle = async (req, res) => {
       apellido: family_name || "",
       email,
       password: await encryptPassword(crearTokenAleatorio()),
+      confirmEmail: true,
       provider: "google",
     })
     res.json({

@@ -9,6 +9,7 @@ import {
     recuperarPasswordCliente,
     comprobarTokenPasswordCliente,
     crearNuevoPasswordCliente,
+    confirmarMailCliente,
 } from "../controllers/cliente_controller.js"
 import { verificarSesion, verificarTokenJWT } from "../middlewares/JWT.js"
 import { permitirRoles } from "../middlewares/roles.js"
@@ -18,6 +19,7 @@ const router = Router()
 
 router.post("/registro", registroCliente)
 router.post("/login", loginCliente)
+router.get("/confirmar/:token", confirmarMailCliente)
 
 // Recuperación de contraseña (HU-020)
 router.post("/recuperarpassword", recuperarPasswordCliente)

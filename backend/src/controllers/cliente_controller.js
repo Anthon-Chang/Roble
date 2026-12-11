@@ -8,7 +8,7 @@ import {
     matchPassword,
     normalizarEmail,
 } from "../helpers/password.js"
-import { sendMailToRecoveryPassword } from "../helpers/sendMail.js"
+import { sendMailToRecoveryPassword, sendMailToRegister } from "../helpers/sendMail.js"
 import { masRecientesPrimero, sinSecretos } from "../helpers/firestore.js"
 import { subirArchivo } from "../helpers/storage.js"
 import { limpiarTemporales, validarImagen } from "../helpers/archivos.js"
@@ -26,7 +26,7 @@ const HORA_MS = 60 * 60 * 1000
 
 // =============================
 // REGISTRO DEL CLIENTE (HU-005)
-// No requiere aprobación del administrador ni confirmación de correo.
+// No requiere aprobación del administrador, pero sí confirmar el correo antes de iniciar sesión.
 // =============================
 export const registroCliente = async (req, res) => {
     try {
@@ -54,6 +54,7 @@ export const registroCliente = async (req, res) => {
             return res.status(400).json({ msg: "La cédula ya se encuentra registrada" })
         }
 
+        const token = crearTokenAleatorio()
         await Cliente.crear({
             nombre,
             apellido,
@@ -61,9 +62,36 @@ export const registroCliente = async (req, res) => {
             password: await encryptPassword(password),
             cedula,
             celular,
+            token,
+            confirmEmail: false,
         })
 
-        res.status(201).json({ msg: "Cuenta creada correctamente, ya puedes iniciar sesión" })
+        try {
+            await sendMailToRegister(normalizarEmail(email), token, "cliente")
+        } catch (errorCorreo) {
+            console.error("❌ No se pudo enviar el correo de confirmación:", errorCorreo.message)
+            return res.status(201).json({ msg: "Cuenta creada, pero no se pudo enviar el correo de confirmación" })
+        }
+
+        res.status(201).json({ msg: "Revisa tu correo electrónico para confirmar tu cuenta" })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ msg: "❌ Error en el servidor" })
+    }
+}
+
+// =============================
+// CONFIRMAR CORREO DEL CLIENTE
+// =============================
+export const confirmarMailCliente = async (req, res) => {
+    try {
+        const cliente = await Cliente.porToken(req.params.token)
+        // Un token con tokenExpira es de recuperación de contraseña, no de confirmación
+        if (!cliente || cliente.tokenExpira) {
+            return res.status(404).json({ msg: "Token inválido o cuenta ya confirmada" })
+        }
+        await Cliente.actualizar(cliente._id, { token: null, confirmEmail: true })
+        res.status(200).json({ msg: "Cuenta confirmada, ya puedes iniciar sesión" })
     } catch (error) {
         console.error(error)
         res.status(500).json({ msg: "❌ Error en el servidor" })
@@ -77,6 +105,7 @@ const autenticar = async (identificador, password) => {
         : await Cliente.porCedula(identificador)
     if (!cliente) return { error: [404, "El cliente no se encuentra registrado"] }
     if (cliente.status === false) return { error: [403, "Tu cuenta está desactivada"] }
+    if (cliente.confirmEmail === false) return { error: [403, "Debes verificar tu cuenta antes de iniciar sesión"] }
     if (!(await matchPassword(password, cliente.password))) return { error: [401, "El password no es correcto"] }
     return { cliente }
 }
@@ -287,6 +316,7 @@ export const crearNuevoPasswordCliente = async (req, res) => {
             tokenExpira: null,
             password: await encryptPassword(password),
             passwordTemporal: false,
+            confirmEmail: true,
             // Restablecer la contraseña cierra todas las sesiones abiertas
             tokenVersion: (cliente.tokenVersion || 0) + 1,
         })

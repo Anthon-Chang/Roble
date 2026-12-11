@@ -1,5 +1,5 @@
 import {Link} from 'react-router'
-import {useParams} from 'react-router'
+import {useParams, useSearchParams} from 'react-router'
 import { useEffect } from 'react'
 import { ToastContainer} from 'react-toastify'
 import { useFetch } from '../hooks/useFetch'
@@ -10,9 +10,11 @@ export const Confirm = () => {
 
    const fetchDataBackend = useFetch()
     const { token } = useParams()
+    const [searchParams] = useSearchParams()
+    const rol = searchParams.get('rol') === 'cliente' ? 'cliente' : 'carpintero'
     
     const verifyToken = async()=>{
-        const url = `${import.meta.env.VITE_BACKEND_URL}/api/carpintero/confirmar/${token}`
+        const url = `${import.meta.env.VITE_BACKEND_URL}/api/${rol}/confirmar/${token}`
         await fetchDataBackend(url)
     }
 

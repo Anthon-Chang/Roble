@@ -6,7 +6,8 @@ const escaparHtml = (texto) =>
 // =====================================
 // ENVÍO DE CORREO PARA REGISTRO
 // =====================================
-const sendMailToRegister = async (userMail, token) => {
+const sendMailToRegister = async (userMail, token, rol = "carpintero") => {
+  const sufijo = rol === "cliente" ? "?rol=cliente" : ""
   return await enviar({
     enviar,
     to: [userMail],
@@ -14,7 +15,7 @@ const sendMailToRegister = async (userMail, token) => {
     html: `
       <h1>Confirma tu cuenta</h1>
       <p>Hola, haz clic en el siguiente enlace para confirmar tu cuenta:</p>
-      <a href="${process.env.URL_FRONTEND}confirm/${token}">
+      <a href="${process.env.URL_FRONTEND}confirm/${token}${sufijo}">
         Confirmar cuenta
       </a>
       <hr>
