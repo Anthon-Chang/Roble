@@ -26,7 +26,7 @@ export const Register = () => {
     const fetchDataBackend = useFetch()
     const navigate = useNavigate()
     const { setToken, setRol } = storeAuth()
-    const { register, handleSubmit, reset, watch, formState: { errors } } = useForm({
+    const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm({
         shouldUnregister: true,
     })
     const direccionValor = watch("direccion", "")
@@ -264,8 +264,8 @@ export const Register = () => {
                             </div>
 
                             <div className="mb-3">
-                                <button className="bg-[#f59e0b] text-white border py-2 w-full rounded-xl mt-5 hover:scale-105 duration-300 hover:bg-[#bb4d00]">
-                                    Registrarse como {tipo}
+                                <button type="submit" disabled={isSubmitting} className="bg-[#f59e0b] text-white border py-2 w-full rounded-xl mt-5 hover:scale-105 duration-300 hover:bg-[#bb4d00] disabled:opacity-60 disabled:cursor-not-allowed">
+                                    {isSubmitting ? "Registrando..." : `Registrarse como ${tipo}`}
                                 </button>
                             </div>
                         </form>

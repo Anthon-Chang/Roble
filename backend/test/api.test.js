@@ -135,6 +135,13 @@ const crearCliente = async () => {
 
 // ---------- Sprint 1 ----------
 describe("HU-003 Crear cuenta de carpintero", () => {
+    test("un doble envío simultáneo crea una sola cuenta", async () => {
+        const json = { nombre: "Doble", apellido: "Clic", direccion: "Calle Uno 123", celular: "0999999999", email: "doble@test.com", password: "clave12345" }
+        const respuestas = await Promise.all([1, 2].map(() => api("POST", "/api/carpintero/registro", { json })))
+        assert.deepEqual(respuestas.map((r) => r.status).sort(), [201, 409])
+        const creadas = [...db.collection("carpinteros").datos.values()].filter((d) => d.email === json.email)
+        assert.equal(creadas.length, 1)
+    })
     test("no permite asignarse rol ni aprobación al registrarse", async () => {
         const r = await api("POST", "/api/carpintero/registro", {
             json: { nombre: "Mal", apellido: "Actor", direccion: "Calle Falsa 123", celular: "0999999999", email: "malo@test.com", password: "clave12345", rol: "administrador", estadoAprobacion: "aprobado", confirmEmail: true },

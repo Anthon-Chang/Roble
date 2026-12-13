@@ -20,6 +20,7 @@ import authGoogleRoutes from "./routers/authGoogle_routes.js";
 
 import { opcionesCors } from './config/cors.js'
 import { limitadorGeneral, limitadorLogin, limitadorCuentas } from './middlewares/limitadores.js'
+import { evitarRegistroDuplicado } from './middlewares/registroUnico.js'
 
 const app = express()
 
@@ -53,6 +54,9 @@ app.post(
     ],
     limitadorCuentas
 )
+
+// Un doble envío del formulario no debe crear dos cuentas
+app.post(['/api/carpintero/registro', '/api/cliente/registro'], evitarRegistroDuplicado)
 
 // Variables globales
 app.set('port', process.env.PORT || 4000)
