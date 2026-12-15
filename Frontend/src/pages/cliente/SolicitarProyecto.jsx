@@ -24,13 +24,11 @@ const SolicitarProyecto = () => {
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm()
   const descripcionValor = watch("descripcionProyecto", "")
 
+  // 1) Cargar la lista de carpinteros (misma fuente que "Explorar carpinteros").
   useEffect(() => {
     const cargar = async () => {
       try {
-        const lista = await listarCarpinteros()
-        setCarpinteros(lista)
-        const pre = params.get("carpintero")
-        if (pre && lista.some((c) => c._id === pre)) setValue("carpintero", pre)
+        setCarpinteros(await listarCarpinteros())
       } catch (e) {
         if (e.response?.status === 401) return clearToken()
         toast.error(mensajeError(e, "No se pudo cargar la lista de carpinteros"))
@@ -38,6 +36,19 @@ const SolicitarProyecto = () => {
     }
     cargar()
   }, [])
+
+  // 2) Preseleccionar el carpintero que viene por ?carpintero=<id> (desde "Explorar
+  //    carpinteros" o desde el perfil de un carpintero), solo cuando el <select> ya
+  //    tiene sus <option> renderizadas (es decir, después de que "carpinteros" se
+  //    actualiza), para que la selección se vea reflejada en pantalla y no solo en
+  //    el estado interno del formulario.
+  useEffect(() => {
+    if (carpinteros.length === 0) return
+    const pre = params.get("carpintero")
+    if (pre && carpinteros.some((c) => c._id === pre)) {
+      setValue("carpintero", pre, { shouldValidate: true, shouldDirty: true })
+    }
+  }, [carpinteros])
 
   const elegirImagen = (f) => {
     if (![".jpg", ".jpeg", ".png", ".webp"].some((x) => f.name.toLowerCase().endsWith(x))) {
