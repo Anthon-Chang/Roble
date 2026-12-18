@@ -22,7 +22,8 @@ const storEstado = create((set) => ({
 
     toggleModal: (modalType) =>
         set((state) => ({
-            modal: state.modal === modalType ? null : modalType
+            // Al usarse como onClick recibe el evento: cualquier valor que no sea texto cierra el modal
+            modal: typeof modalType !== 'string' || state.modal === modalType ? false : modalType
         })),
 
     registerTreatments: async (url, data) => {
@@ -42,10 +43,12 @@ const storEstado = create((set) => ({
 
             set((state) => ({ modal: !state.modal }))
             toast.success(result.msg)
+            return true
 
         } catch (error) {
             console.error(error)
             toast.error(error.message || "Error inesperado")
+            return false
         }
     },
         deletEstado:async(url)=>{
@@ -67,7 +70,7 @@ const storEstado = create((set) => ({
             headers: getAuthHeaders()
         })
 
-        set((state) => ({ modal: false }))
+        set({ modal: false })
         toast.success(respuesta.data.msg)
 
     } catch (error) {

@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form"
 import storeTreatments from "../../context/storEstado"
 import { reglaMaxPalabras, contarPalabras } from "../../helpers/validaciones"
+import PropTypes from 'prop-types'
 
 const MAX_PALABRAS_DETALLE = 50
 
@@ -17,7 +18,7 @@ const ModalTreatments = ({ proyectoID }) => {
 
     const { toggleModal, registerTreatments } = storeTreatments()
 
-    const registerTreatmentsForm = (dataForm) => {
+    const registerTreatmentsForm = async (dataForm) => {
 
         if (!proyectoID) {
             console.error("❌ proyectoID no recibido")
@@ -33,8 +34,8 @@ const ModalTreatments = ({ proyectoID }) => {
             proyecto: proyectoID
         }
 
-        registerTreatments(url, newData)
-        reset()
+        // Si falla, se conservan los datos escritos
+        if (await registerTreatments(url, newData)) reset()
     }
 
     return (
@@ -151,3 +152,7 @@ const ModalTreatments = ({ proyectoID }) => {
 }
 
 export default ModalTreatments
+
+ModalTreatments.propTypes = {
+    proyectoID: PropTypes.string,
+}

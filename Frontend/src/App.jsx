@@ -1,56 +1,50 @@
 import PrivateRouteWithRole from './routes/PrivateRouteWithRole'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { Home } from './pages/Home'
-import Login from './pages/Login'
-import { Register } from './pages/Register'
-import { Forgot } from './pages/Forgot'
-import { Confirm } from './pages/Confirm'
-import { NotFound } from './pages/NotFound'
+const Login = lazy(() => import('./pages/Login'))
+const Register = lazy(() => import('./pages/Register').then((m) => ({ default: m.Register })))
+const Forgot = lazy(() => import('./pages/Forgot').then((m) => ({ default: m.Forgot })))
+const Confirm = lazy(() => import('./pages/Confirm').then((m) => ({ default: m.Confirm })))
+const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })))
 import Dashboard from './layout/Dashboard'
-import Profile from './pages/Profile'
-import List from './pages/List'
-import Details from './pages/Details'
-import Create from './pages/Create'
-import Update from './pages/Update'
-import Chat from './pages/Chat'
-import Reset from './pages/Reset'
-import Panel from './pages/Panel'
-import ClienteInicio from './pages/ClienteInicio'
+const Profile = lazy(() => import('./pages/Profile'))
+const List = lazy(() => import('./pages/List'))
+const Details = lazy(() => import('./pages/Details'))
+const Create = lazy(() => import('./pages/Create'))
+const Update = lazy(() => import('./pages/Update'))
+const Reset = lazy(() => import('./pages/Reset'))
+const Panel = lazy(() => import('./pages/Panel'))
+const ClienteInicio = lazy(() => import('./pages/ClienteInicio'))
 import ViewPlane from './pages/ViewPlane'
 import Navbar from './components/navbar/Navbar'
-import Nosotros from './pages/Nosotros'
-import Servicios from './pages/Servicios'
-import Contactanos from './pages/Contactanos'
 import Finish from './components/navbar/footer'
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import PublicRoute from './routes/PublicRoute'
 import ProtectedRoute from './routes/ProtectedRoute'
 import storeProfile from './context/storeProfile'
 import storeAuth from './context/storeAuth'
-import { Forbidden } from './pages/Forbidden'
+const Forbidden = lazy(() => import('./pages/Forbidden').then((m) => ({ default: m.Forbidden })))
 import AdminRoute from './routes/AdminRoute'
-import AdminPanel from './pages/AdminPanel'
-import AdminCarpinteroDetail from './pages/AdminCarpinteroDetail'
+const AdminPanel = lazy(() => import('./pages/AdminPanel'))
+const AdminCarpinteroDetail = lazy(() => import('./pages/AdminCarpinteroDetail'))
 import CarpinteroRoute from './routes/CarpinteroRoute'
-import CarpinteroCV from './pages/CarpinteroCV'
-import PerfilEstado from './pages/PerfilEstado'
-import Modelos3D from './pages/Modelos3D'
+const CarpinteroCV = lazy(() => import('./pages/CarpinteroCV'))
+const PerfilEstado = lazy(() => import('./pages/PerfilEstado'))
+const Modelos3D = lazy(() => import('./pages/Modelos3D'))
 import ClienteRoute from './routes/ClienteRoute'
-import Carpinteros from './pages/cliente/Carpinteros'
-import CarpinteroPerfil from './pages/cliente/CarpinteroPerfil'
-import Catalogo from './pages/cliente/Catalogo'
-import ModeloDetalle from './pages/cliente/ModeloDetalle'
-import SolicitarProyecto from './pages/cliente/SolicitarProyecto'
-import MisProyectos from './pages/cliente/MisProyectos'
-import Propuestas from './pages/Propuestas'
-import ChatProyecto from './pages/ChatProyecto'
-import Quejas from './pages/cliente/Quejas'
-import AdminQuejas from './pages/AdminQuejas'
-import AdminSanciones from './pages/AdminSanciones'
-import MisSanciones from './pages/MisSanciones'
-import Mensajes from './pages/Mensajes'
+const Carpinteros = lazy(() => import('./pages/cliente/Carpinteros'))
+const CarpinteroPerfil = lazy(() => import('./pages/cliente/CarpinteroPerfil'))
+const Catalogo = lazy(() => import('./pages/cliente/Catalogo'))
+const ModeloDetalle = lazy(() => import('./pages/cliente/ModeloDetalle'))
+const SolicitarProyecto = lazy(() => import('./pages/cliente/SolicitarProyecto'))
+const MisProyectos = lazy(() => import('./pages/cliente/MisProyectos'))
+const Propuestas = lazy(() => import('./pages/Propuestas'))
+const ChatProyecto = lazy(() => import('./pages/ChatProyecto'))
+const Quejas = lazy(() => import('./pages/cliente/Quejas'))
+const AdminQuejas = lazy(() => import('./pages/AdminQuejas'))
+const AdminSanciones = lazy(() => import('./pages/AdminSanciones'))
+const MisSanciones = lazy(() => import('./pages/MisSanciones'))
+const Mensajes = lazy(() => import('./pages/Mensajes'))
 import Landing from './pages/Landing'
-// (puedes borrar los imports de Home, Nosotros, Servicios y Contactanos si ya no se usan sueltos en otro lado)
 
 const DashboardInicio = () => {
   const rol = storeAuth((state) => state.rol)
@@ -85,7 +79,8 @@ function App() {
     <>
     <BrowserRouter>
     {!token && <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />}
-      <main className={`${!token ? "pt-20" : "pt-0"} min-h-screen bg-white dark:bg-gray-900 text-black dark:text-white transition-colors`}>
+      <main className={`${!token ? "pt-28 md:pt-20" : "pt-0"} min-h-screen bg-white dark:bg-gray-900 text-black dark:text-white transition-colors`}>
+      <Suspense fallback={<p role="status" className="p-8 text-center">Cargando...</p>}>
       <Routes>
         
         <Route element={<PublicRoute />}>
@@ -120,7 +115,7 @@ function App() {
                       <Update />
                     </PrivateRouteWithRole>
                   } /> 
-                  <Route path='chat' element={<Chat/>}/>
+                  <Route path='chat' element={<Navigate to="/dashboard/mensajes" replace />}/>
                   <Route path='admin' element={<AdminRoute><AdminPanel /></AdminRoute>} />
                   <Route path='admin/carpintero/:id' element={<AdminRoute><AdminCarpinteroDetail /></AdminRoute>} />
                   <Route path='admin/quejas' element={<AdminRoute><AdminQuejas /></AdminRoute>} />
@@ -146,6 +141,7 @@ function App() {
 
 
       </Routes>
+      </Suspense>
       </main>
     {!token && <Finish />}
 

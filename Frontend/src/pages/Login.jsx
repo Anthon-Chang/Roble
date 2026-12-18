@@ -73,8 +73,8 @@ const Login = () => {
 
                 {/* Correo */}
                 <div className="mb-3">
-                    <label className="block text-sm font-semibold mb-1">Correo electrónico</label>
-                    <input
+                    <label htmlFor="campo-email" className="block text-sm font-semibold mb-1">Correo electrónico</label>
+                    <input id="campo-email"
                         type="email"
                         placeholder="Ingresa tu correo"
                         className="w-full rounded-md border border-gray-300 focus:ring-1 px-2 py-1"
@@ -86,26 +86,27 @@ const Login = () => {
 
                 {/* Contraseña */}
                 <div className="mb-3">
-                    <label className="block text-sm font-semibold mb-1">Contraseña</label>
+                    <label htmlFor="campo-password" className="block text-sm font-semibold mb-1">Contraseña</label>
 
                     <div className="relative">
-                        <input
+                        <input id="campo-password"
                             type={showPassword ? "text" : "password"}
                             placeholder="************"
                             className="w-full rounded-md border border-gray-300 px-3 py-2 pr-10 "
                             autoComplete="current-password"
                             {...register("password", reglaPasswordLogin)}
                         />
-                        {errors.password && <p className="text-red-800">{errors.password.message}</p>}
 
                         <button
                             type="button"
+                            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
                             onClick={() => setShowPassword(!showPassword)}
                             className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-gray-700"
                         >
                             {showPassword ? <MdVisibilityOff size={20} /> : <MdVisibility size={20} />}
                         </button>
                     </div>
+                        {errors.password && <p className="text-red-800">{errors.password.message}</p>}
                 </div>
 
                 {/* Botón login */}

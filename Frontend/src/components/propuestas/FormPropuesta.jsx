@@ -4,6 +4,7 @@ import { toast } from "react-toastify"
 import { enviarPropuesta, mensajeError } from "../../services/propuestaService"
 import { reglaMaxPalabras, contarPalabras } from "../../helpers/validaciones"
 import FileUploadField from "../common/FileUploadField.jsx"
+import PropTypes from 'prop-types'
 
 const FORMATOS_VALIDOS = [".obj", ".glb", ".gltf"]
 const MAX_PALABRAS_DESC = 50
@@ -118,3 +119,8 @@ const FormPropuesta = ({ proyectoId, onEnviada }) => {
 }
 
 export default FormPropuesta
+
+FormPropuesta.propTypes = {
+    proyectoId: PropTypes.string,
+    onEnviada: PropTypes.func,
+}

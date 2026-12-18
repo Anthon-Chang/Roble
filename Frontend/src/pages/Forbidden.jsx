@@ -1,4 +1,4 @@
-import NotFound from '../assets/logoNoFounds.png';
+import NotFound from '../assets/logoNoFounds.webp';
 
 export const Forbidden = () => {
     

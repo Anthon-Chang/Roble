@@ -7,7 +7,7 @@ import { generateAvatar, convertBlobToBase64 } from "../../helpers/consultarIA"
 import { toast, ToastContainer } from "react-toastify"
 import ThreeViewer from "../model3D/model3DViewer.jsx";
 import FileUploadField from "../common/FileUploadField.jsx"
-import {reglaEmail, reglaCelular, reglaCedulaRuc, reglaNombre,reglaTextoCorto, reglaMaxPalabras, soloDigitos, hoyISO, contarPalabras,} from "../../helpers/validaciones"
+import {reglaEmail, reglaCelular, reglaCedulaRuc,reglaTextoCorto, reglaMaxPalabras, soloDigitos, hoyISO, contarPalabras,} from "../../helpers/validaciones"
 
 const MAX_PALABRAS_DESC = 50
 

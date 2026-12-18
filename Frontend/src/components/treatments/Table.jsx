@@ -5,8 +5,9 @@ import ModalPayment from "./ModalPayment"
 import { Elements } from "@stripe/react-stripe-js"
 import { loadStripe } from "@stripe/stripe-js"
 import { useState } from "react"
-const stripePromise = loadStripe(import.meta.env.VITE_STRAPI_KEY)
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || import.meta.env.VITE_STRAPI_KEY)
 import storEstado from "../../context/storEstado"
+import PropTypes from 'prop-types'
 
 const TableTreatments = ({ treatments, onDelete }) => {
 
@@ -95,3 +96,8 @@ const TableTreatments = ({ treatments, onDelete }) => {
 }
 
 export default TableTreatments
+
+TableTreatments.propTypes = {
+    treatments: PropTypes.array,
+    onDelete: PropTypes.func,
+}

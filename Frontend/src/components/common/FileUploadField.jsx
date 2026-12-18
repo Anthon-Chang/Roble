@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import PropTypes from 'prop-types'
 
 const formatBytes = (bytes) => {
   if (bytes === null || bytes === undefined) return "";
@@ -194,3 +195,19 @@ const FileUploadField = ({
 };
 
 export default FileUploadField;
+
+FileUploadField.propTypes = {
+    accept: PropTypes.string,
+    compact: PropTypes.bool,
+    disabled: PropTypes.bool,
+    errorMessage: PropTypes.string,
+    file: PropTypes.shape({ name: PropTypes.string, size: PropTypes.number }),
+    hint: PropTypes.string,
+    id: PropTypes.string,
+    label: PropTypes.node,
+    onClear: PropTypes.func,
+    onFileSelected: PropTypes.func,
+    progress: PropTypes.number,
+    status: PropTypes.string,
+    successMessage: PropTypes.string,
+}

@@ -20,6 +20,9 @@ const Details = () => {
         return new Date(date).toLocaleDateString('es-EC', { dateStyle: 'long', timeZone: 'UTC' })
     }
 
+    // El modal es global: se cierra al salir para no heredarlo en otro proyecto
+    useEffect(() => () => storEstado.setState({ modal: false }), [])
+
     const handleDeleteEstado = async (estadoId) => {
         const url = `${import.meta.env.VITE_BACKEND_URL}/api/estado/eliminar/${estadoId}`
         await deletEstado(url)
@@ -49,11 +52,11 @@ const Details = () => {
             setProyecto(response)
             setTreatments(response.estados || [])
         }
-        if(modal===false){
+        if(!modal){
             listProyecto()
         }  
         
-    }, [modal])
+    }, [id, modal])
 
 
 

@@ -101,4 +101,9 @@ export const soloDigitos = (max) => (e) => {
   e.target.value = e.target.value.replace(/\D/g, "").slice(0, max)
 }
 
-export const hoyISO = () => new Date().toISOString().slice(0, 10)
+// Fecha LOCAL en formato AAAA-MM-DD (toISOString usaría UTC y adelanta el día en Ecuador)
+export const hoyISO = () => {
+    const d = new Date()
+    const dos = (n) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`
+}

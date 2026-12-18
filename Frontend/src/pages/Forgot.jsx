@@ -41,8 +41,8 @@ export const Forgot = () => {
 
                         {/* Campo correo electrónico */}
                         <div className="mb-1">
-                            <label className="mb-2 block text-sm font-semibold">Correo electrónico</label>
-                            <input type="email" placeholder="Ingresa un correo electrónico válido" className="block w-full rounded-md border border-gray-300 py-1 px-1.5 text-gray-500"
+                            <label htmlFor="campo-email" className="mb-2 block text-sm font-semibold">Correo electrónico</label>
+                            <input id="campo-email" type="email" placeholder="Ingresa un correo electrónico válido" className="block w-full rounded-md border border-gray-300 py-1 px-1.5 text-gray-500"
                             {...register("email",  reglaEmail)}
                             />
                             {errors.email && <p className="text-red-800">{errors.email.message}</p>}
@@ -72,7 +72,7 @@ export const Forgot = () => {
             </div>
 
             {/* Imagen */}
-            <div className="w-full sm:w-1/2 h-1/3 sm:h-screen bg-[url('/public/images/forgot.png')] 
+            <div className="w-full sm:w-1/2 h-1/3 sm:h-screen bg-[url('/public/images/forgot.webp')] 
                 bg-no-repeat bg-cover bg-center sm:block hidden">
             </div>
 

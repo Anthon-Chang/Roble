@@ -9,6 +9,7 @@ import CarpinteroNav from "../components/carpintero/CarpinteroNav"
 import ThreeViewer from "../components/model3D/model3DViewer.jsx"
 import FileUploadField from "../components/common/FileUploadField.jsx"
 import { contarPalabras, REGEX } from "../helpers/validaciones"
+import PropTypes from 'prop-types'
 
 const EXTENSIONES = [".obj", ".glb", ".gltf"]
 const MAX_MB = 50
@@ -316,3 +317,16 @@ const Modelos3D = () => {
 }
 
 export default Modelos3D
+
+Modal.propTypes = {
+    children: PropTypes.node,
+    onClose: PropTypes.func,
+    ancho: PropTypes.string,
+}
+
+FormularioModelo.propTypes = {
+    modelo: PropTypes.shape({ _id: PropTypes.string, name: PropTypes.string, description: PropTypes.string }),
+    onClose: PropTypes.func,
+    onSaved: PropTypes.func,
+    onUnauthorized: PropTypes.func,
+}
