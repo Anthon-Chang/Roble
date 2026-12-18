@@ -1,4 +1,4 @@
-import logoNo from '../assets/logoNoFounds.png'
+import logoNo from '../assets/logoNoFounds.webp'
 import { Link } from 'react-router';
 
 export const NotFound = () => {

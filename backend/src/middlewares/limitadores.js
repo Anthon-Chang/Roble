@@ -35,3 +35,10 @@ export const limitadorCuentas = crearLimitador({
     limite: 10,
     msg: "Demasiadas solicitudes, intenta de nuevo más tarde",
 })
+
+// Generación de imágenes con IA (cuota de pago)
+export const limitadorIA = crearLimitador({
+    ventanaMin: 60,
+    limite: 30,
+    msg: "Has generado muchas imágenes, intenta de nuevo más tarde",
+})

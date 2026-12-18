@@ -3,6 +3,7 @@ import { toast } from "react-toastify"
 import storeAuth from "../../context/storeAuth"
 import { aprobarPropuesta, rechazarPropuesta, mensajeError, descargarArchivo } from "../../services/propuestaService"
 import ThreeViewer from "../model3D/model3DViewer.jsx"
+import PropTypes from 'prop-types'
 
 const BADGE = {
   Pendiente: "bg-yellow-100 text-yellow-700",
@@ -141,3 +142,8 @@ const ListaPropuestas = ({ propuestas, onCambio }) => {
 }
 
 export default ListaPropuestas
+
+ListaPropuestas.propTypes = {
+    propuestas: PropTypes.array,
+    onCambio: PropTypes.func,
+}

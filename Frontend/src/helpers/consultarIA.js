@@ -1,17 +1,20 @@
-//const API_URL ="https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
-const API_URL ="https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
-const API_KEY = import.meta.env.VITE_HUGGINGFACE_API_KEY
-
+// La imagen se pide al backend: la clave de HuggingFace nunca llega al navegador.
 async function generateAvatar(prompt) {
-    const response = await fetch(API_URL, {
-        headers: {
-            Authorization: `Bearer ${API_KEY}`,
-            "Content-Type": "application/json",
-        },
-        method: "POST",
-        body: JSON.stringify({"inputs": prompt}),
-    })
-    return await response.blob()
+    try {
+        const token = JSON.parse(localStorage.getItem("auth-token"))?.state?.token || ""
+        const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/ia/imagen`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ prompt }),
+        })
+        return response.ok ? await response.blob() : null
+    } catch (error) {
+        console.error(error)
+        return null
+    }
 }
 
 // Un blob (Binary Large OBject) es una forma de guardar archivos, 

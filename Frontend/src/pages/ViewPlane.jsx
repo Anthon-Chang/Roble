@@ -7,6 +7,7 @@ const AVATAR_RESPALDO = "https://api.dicebear.com/7.x/initials/svg?seed=";
 export const ViewPlane = () => {
   const [carpinteros, setCarpinteros] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [fallo, setFallo] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
   const navigate = useNavigate();
@@ -18,6 +19,7 @@ export const ViewPlane = () => {
         setCarpinteros(data);
       } catch (error) {
         console.error("Error cargando carpinteros:", error);
+        setFallo(true);
       }
     }
     cargarCarpinteros();
@@ -59,7 +61,7 @@ export const ViewPlane = () => {
             }}
             className="p-2 border rounded w-64 focus:outline-none focus:ring-2 focus:ring-amber-500 text-black dark:text-white"
           />
-          <button className="p-2 bg-amber-500 text-white rounded">
+          <button type="button" aria-label="Buscar" className="p-2 bg-amber-500 text-white rounded">
             🔍
           </button>
         </div>
@@ -70,7 +72,9 @@ export const ViewPlane = () => {
       </p>
 
       {/* Resultado vacío */}
-      {currentItems.length === 0 ? (
+      {fallo ? (
+        <p role="alert" className="text-lg text-red-700 dark:text-red-400">No se pudo cargar la lista de carpinteros. Revisa tu conexión y vuelve a intentarlo.</p>
+      ) : currentItems.length === 0 ? (
         <p className="text-lg text-gray-700 dark:text-gray-300">No se encontraron carpinteros</p>
       ) : (
         <>

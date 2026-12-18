@@ -1,4 +1,4 @@
-import NS from '../assets/nosotros.jpg';
+import NS from '../assets/nosotros.webp';
 import { RxDashboard } from "react-icons/rx";
 import { BsCashCoin } from "react-icons/bs";
 import { SiMaterialformkdocs } from "react-icons/si";
@@ -24,7 +24,7 @@ const Nosotros = () => {
       </h2>
 
       <div className="flex flex-col sm:flex-row items-center gap-10">
-        <img 
+        <img loading="lazy" 
           src={NS} 
           alt="Nosotros" 
           className="w-full sm:w-1/2 h-auto rounded-lg object-cover shadow-lg"

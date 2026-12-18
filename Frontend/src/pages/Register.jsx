@@ -3,7 +3,7 @@ import { MdVisibility, MdVisibilityOff } from "react-icons/md"
 import { Link, useNavigate } from "react-router"
 import { useForm } from "react-hook-form"
 import { ToastContainer, toast } from "react-toastify"
-import { GoogleLogin } from "@react-oauth/google"
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google"
 import axios from "axios"
 import { useFetch } from "../hooks/useFetch"
 import storeAuth from "../context/storeAuth"
@@ -142,10 +142,12 @@ export const Register = () => {
 
                     {/* Registro con Google: usa el tipo elegido arriba (cliente/carpintero) */}
                     <div className="flex flex-col items-center gap-2 mb-5">
-                        <GoogleLogin
-                            onSuccess={registroGoogleSuccess}
-                            onError={() => toast.error("Error al registrarse con Google")}
-                        />
+                        <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+                            <GoogleLogin
+                                onSuccess={registroGoogleSuccess}
+                                onError={() => toast.error("Error al registrarse con Google")}
+                            />
+                        </GoogleOAuthProvider>
                         {!tipo && (
                             <p className="text-xs text-gray-400">
                                 Elige primero &quot;Soy carpintero&quot; o &quot;Soy cliente&quot; para continuar con Google.
@@ -162,15 +164,15 @@ export const Register = () => {
                     {tipo && (
                         <form onSubmit={handleSubmit(registerUser)}>
                             <div className="mb-3">
-                                <label className="mb-2 block text-sm font-semibold">Nombre</label>
-                                <input type="text" placeholder="Ingresa tu nombre" className={inputCls}
+                                <label htmlFor="campo-nombre" className="mb-2 block text-sm font-semibold">Nombre</label>
+                                <input id="campo-nombre" type="text" placeholder="Ingresa tu nombre" className={inputCls}
                                     {...register("nombre", reglaNombre("El nombre"))} />
                                 {errors.nombre && <p className="text-red-800">{errors.nombre.message}</p>}
                             </div>
 
                             <div className="mb-3">
-                                <label className="mb-2 block text-sm font-semibold">Apellido</label>
-                                <input type="text" placeholder="Ingresa tu apellido" className={inputCls}
+                                <label htmlFor="campo-apellido" className="mb-2 block text-sm font-semibold">Apellido</label>
+                                <input id="campo-apellido" type="text" placeholder="Ingresa tu apellido" className={inputCls}
                                     {...register("apellido", reglaNombre("El apellido"))} />
                                 {errors.apellido && <p className="text-red-800">{errors.apellido.message}</p>}
                             </div>
@@ -178,8 +180,8 @@ export const Register = () => {
                             {tipo === "carpintero" && (
                                 <>
                                     <div className="mb-3">
-                                        <label className="mb-2 block text-sm font-semibold">Dirección</label>
-                                        <input type="text" placeholder="Ingresa tu dirección" className={inputCls}
+                                        <label htmlFor="campo-direccion" className="mb-2 block text-sm font-semibold">Dirección</label>
+                                        <input id="campo-direccion" type="text" placeholder="Ingresa tu dirección" className={inputCls}
                                             {...register("direccion", reglaMaxPalabras("La dirección", MAX_PALABRAS_DIRECCION))} />
                                         <div className="flex justify-between items-start mt-1">
                                             {errors.direccion ? <p className="text-red-800 text-sm">{errors.direccion.message}</p> : <span />}
@@ -190,8 +192,8 @@ export const Register = () => {
                                     </div>
 
                                     <div className="mb-3">
-                                        <label className="mb-2 block text-sm font-semibold">Años de experiencia</label>
-                                        <input type="number" min="0" placeholder="0" className={inputCls}
+                                        <label htmlFor="campo-anios_experiencia" className="mb-2 block text-sm font-semibold">Años de experiencia</label>
+                                        <input id="campo-anios_experiencia" type="number" min="0" placeholder="0" className={inputCls}
                                             {...register("anios_experiencia", {
                                                 required: "Los años de experiencia son obligatorios",
                                                 min: { value: 0, message: "No puede ser negativo" },
@@ -205,8 +207,8 @@ export const Register = () => {
 
                             {tipo === "cliente" && (
                                 <div className="mb-3">
-                                    <label className="mb-2 block text-sm font-semibold">Cédula o Ruc</label>
-                                    <input type="text" inputMode="numeric" maxLength={13} onInput={soloDigitos(13)}
+                                    <label htmlFor="campo-cedula" className="mb-2 block text-sm font-semibold">Cédula o Ruc</label>
+                                    <input id="campo-cedula" type="text" inputMode="numeric" maxLength={13} onInput={soloDigitos(13)}
                                         placeholder="Cédula o RUC (10 a 13 dígitos)" className={inputCls}
                                         {...register("cedula", reglaCedulaRuc(false))} />
                                     {errors.cedula && <p className="text-red-800">{errors.cedula.message}</p>}
@@ -214,24 +216,24 @@ export const Register = () => {
                             )}
 
                             <div className="mb-3">
-                                <label className="mb-2 block text-sm font-semibold">Celular</label>
-                                <input type="text" inputMode="tel" maxLength={10} onInput={soloDigitos(10)}
+                                <label htmlFor="campo-celular" className="mb-2 block text-sm font-semibold">Celular</label>
+                                <input id="campo-celular" type="text" inputMode="tel" maxLength={10} onInput={soloDigitos(10)}
                                     placeholder="10 dígitos" className={inputCls}
                                     {...register("celular", reglaCelular())} />
                                 {errors.celular && <p className="text-red-800">{errors.celular.message}</p>}
                             </div>
 
                             <div className="mb-3">
-                                <label className="mb-2 block text-sm font-semibold">Correo electrónico</label>
-                                <input type="email" placeholder="Ingresa tu correo electrónico" className={inputCls}
+                                <label htmlFor="campo-email" className="mb-2 block text-sm font-semibold">Correo electrónico</label>
+                                <input id="campo-email" type="email" placeholder="Ingresa tu correo electrónico" className={inputCls}
                                     {...register("email",  reglaEmail)} />
                                 {errors.email && <p className="text-red-800">{errors.email.message}</p>}
                             </div>
 
                             <div className="mb-3">
-                                <label className="block text-sm font-semibold mb-1">Contraseña</label>
+                                <label htmlFor="campo-password" className="block text-sm font-semibold mb-1">Contraseña</label>
                                 <div className="relative">
-                                    <input
+                                    <input id="campo-password"
                                         type={showPassword ? "text" : "password"}
                                         placeholder="Más de 10 caracteres"
                                         className="w-full rounded-md border border-gray-300 px-3 py-2 pr-10"
@@ -250,8 +252,8 @@ export const Register = () => {
                             </div>
 
                             <div className="mb-3">
-                                <label className="block text-sm font-semibold mb-1">Confirmar contraseña</label>
-                                <input
+                                <label htmlFor="campo-confirmpassword" className="block text-sm font-semibold mb-1">Confirmar contraseña</label>
+                                <input id="campo-confirmpassword"
                                     type={showPassword ? "text" : "password"}
                                     placeholder="Repite la contraseña"
                                     className="w-full rounded-md border border-gray-300 px-3 py-2"

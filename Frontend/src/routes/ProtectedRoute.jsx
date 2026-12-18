@@ -1,5 +1,6 @@
 import { Navigate } from "react-router"
 import storeAuth from "../context/storeAuth"
+import PropTypes from 'prop-types'
 
 const ProtectedRoute = ({ children }) => {
 
@@ -9,3 +10,7 @@ const ProtectedRoute = ({ children }) => {
 }
 
 export default ProtectedRoute
+
+ProtectedRoute.propTypes = {
+    children: PropTypes.node,
+}

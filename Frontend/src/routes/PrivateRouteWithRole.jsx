@@ -1,5 +1,6 @@
 import storeAuth from "../context/storeAuth";
 import { Forbidden } from "../pages/Forbidden";
+import PropTypes from 'prop-types'
 
 export default function PrivateRouteWithRole({ children }) {
   const { rol } = storeAuth();
@@ -11,4 +12,8 @@ export default function PrivateRouteWithRole({ children }) {
 
   // ✅ Otros roles sí pasan
   return children;
+}
+
+PrivateRouteWithRole.propTypes = {
+    children: PropTypes.node,
 }

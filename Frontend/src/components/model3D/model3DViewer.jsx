@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import PropTypes from 'prop-types'
 
 const FACTOR_ACERCAR = 0.85;
 const FACTOR_ALEJAR = 1.18;
@@ -274,4 +275,8 @@ export default function ThreeViewer({ modelUrl }) {
       )}
     </div>
   );
+}
+
+ThreeViewer.propTypes = {
+    modelUrl: PropTypes.string,
 }

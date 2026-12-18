@@ -9,7 +9,7 @@ const Table = () => {
   const { rol } = storeAuth()
   
   const deleteProyecto = async(id) => {
-        const confirmDelete = confirm("Vas registrar la salida del paciente, ¿Estás seguro?")
+        const confirmDelete = confirm("Vas a eliminar este proyecto. ¿Estás seguro?")
         if(confirmDelete){
             const url = `${import.meta.env.VITE_BACKEND_URL}/api/proyecto/eliminar/${id}`
             const storedUser = JSON.parse(localStorage.getItem("auth-token"))
@@ -52,14 +52,16 @@ const Table = () => {
       const response = await fetchDataBackend(url, null, "GET", headers);
 
       if (!response || !Array.isArray(response)) {
-        setError("No se pudo obtener la lista de clientes.");
+        setError("No se pudo obtener la lista de proyectos.");
         setProyecto([]);
       } else {
         setProyecto(response);
       }
     } catch (err) {
       console.error(err);
-      setError("Ocurrió un error al cargar los clientes.");
+      // La API responde 404 cuando todavía no hay proyectos
+      if (err.response?.status === 404) setProyecto([]);
+      else setError("Ocurrió un error al cargar los proyectos.");
     } finally {
       setLoading(false);
     }
@@ -96,7 +98,7 @@ const Table = () => {
   return (
     <>
     <ToastContainer/>
-    <table className="w-full mt-5 table-auto shadow-lg bg-white">
+    <table className="tabla-responsive w-full mt-5 table-auto shadow-lg bg-white">
       {/* Encabezado */}
       <thead className="bg-gray-800 text-slate-400">
         <tr>
@@ -112,13 +114,13 @@ const Table = () => {
       <tbody>
         {proyecto.map((proyecto, index) => (
           <tr className="hover:bg-gray-300 text-center" key={proyecto._id}>
-              <td>{index + 1}</td>
-              <td className="px-2 py-1 text-left">{proyecto.nombreProyecto}</td>
-              <td className="px-2 py-1">{proyecto.nombreCliente}</td>
-              <td className="px-2 py-1">{proyecto.emailCliente}</td>
-              <td className="px-2 py-1">{proyecto.celularCliente}</td>
-              <td className="px-2 py-1">{proyecto.fechaEntrega ? new Date(proyecto.fechaEntrega).toLocaleDateString() : "-"}</td>
-              <td>
+              <td data-label="N°">{index + 1}</td>
+              <td data-label="Producto" className="px-2 py-1 text-left">{proyecto.nombreProyecto}</td>
+              <td data-label="Cliente" className="px-2 py-1">{proyecto.nombreCliente}</td>
+              <td data-label="Email" className="px-2 py-1">{proyecto.emailCliente}</td>
+              <td data-label="Celular" className="px-2 py-1">{proyecto.celularCliente}</td>
+              <td data-label="Entrega" className="px-2 py-1">{proyecto.fechaEntrega ? new Date(proyecto.fechaEntrega).toLocaleDateString() : "-"}</td>
+              <td data-label="Estado">
                 <span
                   className={`text-xs font-medium mr-2 px-2.5 py-0.5 rounded ${
                     proyecto.estadoProyecto
@@ -129,7 +131,7 @@ const Table = () => {
                   {proyecto.estadoProyecto ? "Activo" : "Inactivo"}
                 </span>
               </td>
-            <td className="py-2 text-center">
+            <td data-label="Acciones" className="py-2 text-center">
               <MdInfo
                 title="Más información"
                 className="h-7 w-7 text-slate-800 cursor-pointer inline-block mr-2 hover:text-green-600"

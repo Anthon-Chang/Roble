@@ -1,5 +1,6 @@
 import storeAuth from "../context/storeAuth"
 import { Forbidden } from "../pages/Forbidden"
+import PropTypes from 'prop-types'
 
 const AdminRoute = ({ children }) => {
   const rol = storeAuth((s) => s.rol)
@@ -7,3 +8,7 @@ const AdminRoute = ({ children }) => {
 }
 
 export default AdminRoute
+
+AdminRoute.propTypes = {
+    children: PropTypes.node,
+}

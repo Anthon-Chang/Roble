@@ -10,6 +10,7 @@ import propuestaRoutes from "./routers/propuesta_routes.js";
 import quejaRoutes from "./routers/queja_routes.js";
 import sancionRoutes from "./routers/sancion_routes.js";
 import mensajeRoutes from "./routers/mensaje_routes.js";
+import iaRoutes from "./routers/ia_routes.js";
 import routerProyectos from './routers/proyecto_routes.js';
 import routerEstado from './routers/estado_routes.js';
 import routerAdmin from './routers/admin_routes.js';
@@ -110,6 +111,9 @@ app.use("/api/queja", quejaRoutes)
 app.use("/api/sancion", sancionRoutes)
 
 app.use("/api/mensaje", mensajeRoutes)
+
+// Generación de imágenes con IA (la clave de HuggingFace no sale del servidor)
+app.use("/api/ia", iaRoutes)
 
 // Ruta no encontrada
 app.use((req, res) => res.status(404).send("Endpoint no encontrado - 404"))

@@ -19,7 +19,7 @@ export function useFetch() {
                 }
                 const response = await axios(options)
                 toast.dismiss(loadingToast)
-                toast.success(response?.data?.msg)
+                if (response?.data?.msg) toast.success(response.data.msg)
                 return response?.data
 
             } catch (error) {

@@ -1,4 +1,4 @@
-import Fagain from '../assets/helloAgain.png'
+import Fagain from '../assets/helloAgain.webp'
 import { useState } from 'react'
 import { useEffect } from 'react'
 import {useFetch} from '../hooks/useFetch';
@@ -34,8 +34,12 @@ const Reset = () => {
     useEffect(() => {
         const verifyToken = async()=>{
             const url = `${import.meta.env.VITE_BACKEND_URL}/api/${base}/recuperarpassword/${token}`
-            await fetchDataBackend(url,'GET')
-            setTokenBack(true)
+            try {
+                await fetchDataBackend(url,'GET')
+                setTokenBack(true)
+            } catch {
+                setTokenBack(false) // useFetch ya muestra el aviso
+            }
         }
         verifyToken()
     }, [])
@@ -64,16 +68,16 @@ const Reset = () => {
                     <div className="mb-1">
 
                         {/* Campo nueva contraseña */}
-                        <label className="mb-2 block text-sm font-semibold">Nueva contraseña</label>
-                        <input type="password" placeholder="Ingresa tu nueva contraseña"
+                        <label htmlFor="campo-password" className="mb-2 block text-sm font-semibold">Nueva contraseña</label>
+                        <input id="campo-password" type="password" placeholder="Ingresa tu nueva contraseña"
                             className="block w-full rounded-md border border-gray-300 py-1 px-1.5 text-gray-500"
                             {...register("password", reglaPasswordNueva)}
                         />
                         {errors.password && <p className="text-red-800">{errors.password.message}</p>}
                         
                         {/* Campo repetir contraseña */}
-                        <label className="mb-2 block text-sm font-semibold">Confirmar contraseña</label>
-                        <input type="password" placeholder="Repite tu contraseña"
+                        <label htmlFor="campo-confirmpassword" className="mb-2 block text-sm font-semibold">Confirmar contraseña</label>
+                        <input id="campo-confirmpassword" type="password" placeholder="Repite tu contraseña"
                             className="block w-full rounded-md border border-gray-300 py-1 px-1.5 text-gray-500"
                             {...register("confirmpassword", {
                             required: "Debes confirmar la contraseña",

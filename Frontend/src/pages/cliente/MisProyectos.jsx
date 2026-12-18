@@ -5,6 +5,7 @@ import { ToastContainer, toast } from "react-toastify"
 import storeAuth from "../../context/storeAuth"
 import { detalleProyecto, listarMisProyectos, mensajeError } from "../../services/clienteService"
 import ClienteNav from "../../components/cliente/ClienteNav"
+import PropTypes from 'prop-types'
 
 const Proyecto = ({ p, onUnauthorized }) => {
   const [det, setDet] = useState(null)
@@ -163,3 +164,8 @@ const MisProyectos = () => {
 }
 
 export default MisProyectos
+
+Proyecto.propTypes = {
+    p: PropTypes.shape({ _id: PropTypes.string, carpintero: PropTypes.shape({ nombre: PropTypes.string, apellido: PropTypes.string }), descripcionProyecto: PropTypes.string, fechaEntrega: PropTypes.string, imagenProyecto: PropTypes.string, imagenProyectoIA: PropTypes.string, nombreProyecto: PropTypes.string }),
+    onUnauthorized: PropTypes.func,
+}
